@@ -140,8 +140,8 @@ function wireLessonNav(root,id){
   if(lp) lp.onclick=()=>go(id-1); if(ln) ln.onclick=()=>go(id+1);
 }
 
-const TIPS={exam:'اقرأ النص جيدًا… والنص دائمًا بجانبك 📖',journey:'اركب القطار… واجمع خريطة مصر قطعة قطعة 🧩',project:'اربط الدروس الثلاثة معًا… وأبدع في مشروعك 🏆',aims:'اقرأ الأهداف جيدًا… هي خريطة رحلتك اليوم 🗺️',warmup:'تأمّل الصور وتوقّع العنوان قبل أن تبدأ 🔍',content:'شاهد الفيديو واقرأ النص بتركيز 📖',
-  activity:MODE==='guided'?'التزم بدورك واستعن بالتلميح عند الحاجة 🤝':'اختر بحرية… والمهارة ثابتة 🎨',selftest:'برّر إجابتك بدليل من النص ✍️',posttest:'اعتمد على نفسك… أنت قادر! 💪',box:'افتح الصندوق وراقب فهمك 🔍',exit:'اكتب بصدق… رأيك يهمنا 🎟️',harvest:'سطرين بس… ايه اللي فضل معاك؟ 🍎'};
+const TIPS={final:'اقرؤوا الصحيفة خبرًا خبرًا… واستخرجوا المهارات 📰',exam:'اقرأ النص جيدًا… والنص دائمًا بجانبك 📖',journey:'اركب القطار… واجمع خريطة مصر قطعة قطعة 🧩',project:'اربط الدروس الثلاثة معًا… وأبدع في مشروعك 🏆',aims:'اقرأ الأهداف جيدًا… هي خريطة رحلتك اليوم 🗺️',warmup:'تأمّل الصور وتوقّع العنوان قبل أن تبدأ 🔍',content:'شاهد الفيديو واقرأ النص بتركيز 📖',
+  activity:MODE==='guided'?'التزم بدورك واستعن بالتلميح عند الحاجة 🤝':'اختر بحرية… والمهارة ثابتة 🎨',selftest:'برّر إجابتك بدليل من النص ✍️',posttest:'اعتمد على نفسك… أنت قادر! 💪',box:'افتح الصندوق وراقب فهمك 🔍',exit:'اعتمد على نفسك… واقرأ كل سؤال بعناية 📝',harvest:'في سطرين: ما الذي بقي في ذهنك من الدرس؟ 🍎'};
 function progHTML(n){ return `<div class="prog-card"><div class="ring"><svg viewBox="0 0 64 64"><defs><linearGradient id="pg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#10B981"/><stop offset="1" stop-color="#7C3AED"/></linearGradient></defs><circle class="bg" cx="32" cy="32" r="27"/><circle class="fg" cx="32" cy="32" r="27"/></svg><b class="pct">٠٪</b></div>
   <div class="pc-t"><span class="pc-h">إنجازك</span><span class="stars-row">${Array.from({length:n},()=>'<i>★</i>').join('')}</span><span class="pc-s"></span></div></div>`; }
 function paintProg(root,n,total){ const pct=Math.round(n/total*100), C=2*Math.PI*27;
@@ -191,7 +191,8 @@ function owlSay({title,msg,audio,go,goLabel,block}){
   if(!block){ $('.owl-ok',m).onclick=close; m.onclick=e=>{ if(e.target===m) close(); }; }
 }
 function guardSteps({id,steps,isDone,cur,keyOf}){
-  const first=()=>{ const i=steps.findIndex(x=>!isDone(x.k)); return i<0?steps.length:i; };
+  const ADM=!!(window.FLDB&&FLDB.user&&FLDB.user()&&FLDB.user().role==='admin'); // الباحثة ترى كل الخطوات مفتوحة
+  const first=()=>{ if(ADM) return steps.length; const i=steps.findIndex(x=>!isDone(x.k)); return i<0?steps.length:i; };
   const say=(f,block)=>owlSay({title:'توقّف يا بطل! ✋',msg:`لا بد من إنهاء <b>«${steps[f].t}»</b> أولًا، حتى تستطيع الانتقال إلى هذا الجزء.`,
     go:`Lesson${id}_${steps[f].k}.html`,goLabel:'اذهب إلى '+steps[f].t,block});
   document.addEventListener('click',e=>{ const a=e.target.closest('a[href]'); if(!a) return;
@@ -209,9 +210,9 @@ function guardSteps({id,steps,isDone,cur,keyOf}){
    LESSON APP
    ========================================================= */
 const app = $('main[data-lesson]');
-const STEPDEF={ exam:{i:'📝',t:'الاختبار النهائي'}, journey:{i:'🚂',t:'رحلة القطار'}, project:{i:'🏆',t:'مشروع الوحدة'}, aims:{i:'🎯',t:'أهداف الدرس'}, warmup:{i:'💡',t:'التهيئة'}, content:{i:'🎬',t:'الفيديو والنص'}, box:{i:'🔍',t:'مراقبة الفهم'},
+const STEPDEF={ final:{i:'📰',t:'الصحيفة والجدار'}, exam:{i:'📝',t:'الاختبار النهائي'}, journey:{i:'🚂',t:'رحلة القطار'}, project:{i:'🏆',t:'مشروع الوحدة'}, aims:{i:'🎯',t:'أهداف الدرس'}, warmup:{i:'💡',t:'التهيئة'}, content:{i:'🎬',t:'الفيديو والنص'}, box:{i:'🔍',t:'مراقبة الفهم'},
   activity:{i:MODE==='guided'?'🧭':'🎨',t:MODE==='guided'?'الأنشطة الموجّهة':'الأنشطة الحرة'}, selftest:{i:'📝',t:'التقويم الختامي'},
-  posttest:{i:'🏁',t:'الاختبار البعدي'}, exit:{i:'🎟️',t:'تذكرة الخروج'}, harvest:{i:'🍎',t:'ثمرة قراءتي'} };
+  posttest:{i:'🏁',t:'الاختبار البعدي'}, exit:{i:'📝',t:'التقويم'}, harvest:{i:'🍎',t:'ثمرة قراءتي'} };
 const R={}; // renderers registered by other modules
 window.FL={ h,$,$$,esc,AR,LET,toast,confetti,setFb,store,KEY,MODE,Timer,runFit,onFit,fitText,fitZoom,words,norm,isCopy,addRecord,downloadCSV,stamp,shuffle,owlSay,R,STEPDEF,waLink:(...a)=>waLink(...a) };
 async function boot(){
@@ -230,8 +231,8 @@ async function lessonDone(id){ if((store.get(KEY('done_L'+id),[])||[]).includes(
 function lockedLesson(main,L){ const p=L.id-1, t=(LES[p]||[''])[0];
   main.classList.add('lesson-main');
   main.innerHTML=`<div class="seq-lock"><span class="medal">🔒</span><h2>درس «${L.title}» مقفل</h2>
-    <p>الدروس بتتفتح واحد ورا التاني 🚂 خلّص درس «<b>${t}</b>» لحد آخر خطوة <b>«🍎 ثمرة قراءتي»</b>، وبعدها الدرس ده هيتفتح لك على طول.</p>
-    <div class="row" style="justify-content:center;flex-wrap:wrap"><a class="b b-main" style="text-decoration:none" href="Lesson${p}_aims.html">📖 روح لدرس «${t}» ←</a><a class="b b-ghost" style="text-decoration:none" href="../module${modOf(L.id)}.html">📚 دروس الوحدة</a></div></div>`;
+    <p>تُفتح الدروس بالتتابع 🚂 أكمل درس «<b>${t}</b>» حتى آخر خطوة <b>«🍎 ثمرة قراءتي»</b>، وبعدها يُفتح لك هذا الدرس مباشرة.</p>
+    <div class="row" style="justify-content:center;flex-wrap:wrap"><a class="b b-main" style="text-decoration:none" href="Lesson${p}_aims.html">📖 اذهب إلى درس «${t}» ←</a><a class="b b-ghost" style="text-decoration:none" href="../module${modOf(L.id)}.html">📚 دروس الوحدة</a></div></div>`;
   runFit(); }
 async function seqLocks(){ const cards=$$('a[href*="lessons/Lesson"][href$="_aims.html"]'), mods=$$('a[href^="module"][href$=".html"].mod-card');
   if(!cards.length&&!mods.length) return; if(window.FLDB&&FLDB.user()&&FLDB.user().role==='admin') return;
@@ -358,6 +359,7 @@ function pContent(ctx){ const {L,body,markDone,next,nextStep}=ctx; const NX=next
     <div class="book-nav v-book" style="display:none"><button class="b b-ghost b-sm pv">→ السابقة</button><div class="page-dots">${L.pages.map((_,i)=>`<i data-i="${i}" class="${i?'':'on'}"></i>`).join('')}</div><button class="b b-main b-sm nx">التالية ←</button></div>
   </div>`);
   body.appendChild(sc);
+  { const t=$('.tchx',sc); if(t) t.onclick=()=>{ document.dispatchEvent(new Event('ivid:pause')); if(R.explainModal) R.explainModal(L,L.explain); }; }
   if(L.video2 && R.video2) R.video2($('.ivid2',sc),ctx);
   else if(!L.video && L.videoSegments) iVideo($('.ivid',sc),L,{markDone,next});
   if(R.reader) R.reader(sc,ctx);

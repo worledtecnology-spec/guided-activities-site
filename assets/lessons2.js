@@ -105,9 +105,10 @@ function articleModal(L,A){
     $$('.choice',qe).forEach(b=>b.onclick=()=>{ const j=+b.dataset.j; mark(j); prev[k]=j; store.set(PK,prev); judge(j); showNote(); save(L,'article-poll',{article:A.title,q:Q.q,answer:Q.o[j],correct:Q.c==null?undefined:j===Q.c}); if(Q.c==null) toast('✅ تم حفظ إجابتك'); }); });
 }
 /* ---------- شرح المعلمة الصوتي ---------- */
+R.explainModal=(...x)=>explainModal(...x);
 function explainModal(L,src){
   const m=h(`<div class="sos-pop xp-pop"><div class="sos-card xp-card"><div class="sos-h"><span class="xp-ic">👩‍🏫</span><h3>شرح المعلمة لدرس «${L.title}»</h3><button class="b b-ghost b-sm x">✕</button></div>
-    <p class="muted" style="margin:0 0 8px;font-weight:700">استمع لشرح المعلمة للدرس: شفت… فهمت… طبّقت 🎧</p>
+    <p class="muted" style="margin:0 0 8px;font-weight:700">استمع إلى شرح المعلمة للدرس: استمع… افهم… طبّق 🎧</p>
     <audio controls preload="metadata" src="${src}" style="width:100%"></audio>
     <div class="row" style="margin-top:10px"><a class="b b-ghost b-sm" href="${src}" download style="text-decoration:none">⬇️ تحميل الشرح للاستماع بدون إنترنت</a></div></div></div>`);
   document.body.appendChild(m); const au=$('audio',m); au.play().catch(()=>{});
@@ -150,7 +151,8 @@ R.aims=function(ctx){ const {L,body,markDone,TABS,next}=ctx;
   const G=L.gallery||[];
   body.appendChild(h(`<div class="screen on"><div class="aims2">
     <div class="a2-main">
-      <div class="main-aim"><span class="big">${L.icon||'🎯'}</span><div><b style="color:#fff;font-size:1.05em">في هذا الدرس</b><ul class="a2-sum">${(L.summary||[]).map(x=>`<li>${x}</li>`).join('')}</ul></div></div>
+      ${L.objectives&&L.objectives.length?`<div class="main-aim obj-aim"><span class="big">${L.icon||'🎯'}</span><div class="obj-w"><b style="color:#fff;font-size:1.05em">🎯 أهداف الدرس: في نهاية دراسة هذا النص التشاركي يُتوقع أن تكون قادرًا على أن:</b><ol class="a2-obj">${L.objectives.map(x=>`<li>${x}</li>`).join('')}</ol></div></div>`
+        :`<div class="main-aim"><span class="big">${L.icon||'🎯'}</span><div><b style="color:#fff;font-size:1.05em">في هذا الدرس</b><ul class="a2-sum">${(L.summary||[]).map(x=>`<li>${x}</li>`).join('')}</ul></div></div>`}
       <p class="a2-h">🧠 مهارات القراءة التشاركية المستهدفة</p>
       <div class="a2-skills">${(L.skills||[]).map((s,i)=>`<div class="aim"><span class="ai">${s.i||['🔍','🧩','🎯','⚖️'][i%4]}</span><b>${s.t}</b>${s.d?`<span>${s.d}</span>`:''}</div>`).join('')}</div>
     </div>
@@ -233,10 +235,14 @@ R.video2=function(root,ctx){ const {L,markDone}=ctx; const V=L.video2, S=V.segme
   function paint(){ const t=au.currentTime||0;
     $$('.iv-seg',root).forEach((el,i)=>{ $('i',el).style.width=(i<si?100:i>si?0:Math.min(100,t/S[i].dur*100))+'%'; el.classList.toggle('cur',i===si); el.classList.toggle('ans',!!res[i]); });
     $('.iv-time',root).textContent=fmt(before(si)+t)+' / '+fmt(all);
-    const cues=S[si].cues; const ci=cues.findIndex(c=>t>=c.s&&t<c.e+0.15);
+    const cues=S[si].cues; let ci=-1; if(cues.length&&cues[0].w){ cues.forEach((c,k)=>{ if(t>=c.s-0.05) ci=k; }); } else ci=cues.findIndex(c=>t>=c.s&&t<c.e+0.15);
     if(ci!==lastCue){ lastCue=ci; if(ci<0){ cap.innerHTML=''; } else { const c=cues[ci], ws=c.t.split(' '), d=Math.max(.8,c.e-c.s-.3);
-      cap.innerHTML=ws.map((w,k)=>`<span style="animation-delay:${(k*d/ws.length).toFixed(2)}s">${esc(w)}</span>`).join(' ');
-      cap.parentElement.classList.remove('pop'); void cap.offsetWidth; cap.parentElement.classList.add('pop'); } } }
+      cap.innerHTML=c.w&&c.w.length===ws.length?ws.map((w,k)=>`<span class="ww" data-t="${c.w[k]}">${esc(w)}</span>`).join(' ')
+        :ws.map((w,k)=>`<span style="animation-delay:${(k*d/ws.length).toFixed(2)}s">${esc(w)}</span>`).join(' ');
+      cap.parentElement.classList.remove('pop'); void cap.offsetWidth; cap.parentElement.classList.add('pop'); } }
+    syncWords(); }
+  function syncWords(){ const t=au.currentTime||0; $$('.ww',cap).forEach(sp=>{ const on=t>=+sp.dataset.t-0.05; sp.classList.toggle('on',on); }); }
+  (function tick(){ if(!document.body.contains(Fr)) return; if(playing) syncWords(); requestAnimationFrame(tick); })();
   function load(i,auto){ si=i; lastCue=-1; au.src=S[i].src; au.currentTime=0; $('.seg-n',Fr).textContent='المقطع '+AR(i+1)+' من '+AR(S.length); hide(); paint(); if(auto) play(); }
   function play(){ playing=true; pp.textContent='⏸'; Fr.classList.remove('paused'); au.play().catch(()=>{ toast('اضغط ▶ للتشغيل'); playing=false; pp.textContent='▶'; }); }
   function pause(){ playing=false; pp.textContent='▶'; au.pause(); Fr.classList.add('paused'); }
@@ -291,7 +297,7 @@ R.video2=function(root,ctx){ const {L,markDone}=ctx; const V=L.video2, S=V.segme
    ========================================================= */
 R.box=function(ctx){ const {L,body,markDone}=ctx; const B=L.box, V=pick(B.v)||{};
   const sc=h(`<div class="screen on"><div class="bx">
-    <div class="bx-head"><span class="pill blue">🔍 صندوق مراقبة الفهم</span><h3 class="fun">${V.title||B.title||'صندوق مراقبة الفهم'}</h3><span class="sp"></span>${(L.explain||V.teacherAudio)?'<button class="b b-ghost b-sm tch">🎧 شرح المعلمة</button>':''}</div>
+    <div class="bx-head"><span class="pill blue">🔍 صندوق مراقبة الفهم</span><h3 class="fun">${V.title||B.title||'صندوق مراقبة الفهم'}</h3><span class="sp"></span>${V.teacherAudio?'<button class="b b-ghost b-sm tch">🎧 صوت المعلمة</button>':''}</div>
     <div class="bx-stage"><button class="giftbox ${V.giftImg?'env':''}">${V.lid===''?'':`<span class="lid">${V.lid||'🎀'}</span>`}${V.giftImg?`<img class="gb gbi" src="${V.giftImg}" alt="">`:`<span class="gb">${V.gift||'🎁'}</span>`}<b>${V.cta||'اضغط لفتح الصندوق'}</b></button><div class="bx-in" style="display:none"></div></div>
   </div></div>`);
   body.appendChild(sc);
@@ -354,7 +360,7 @@ R.box=function(ctx){ const {L,body,markDone}=ctx; const B=L.box, V=pick(B.v)||{}
         else setFb($('.fb',inn),'ok','📝','تم حفظ تصنيفك','شكرًا ✔');
         done(data); $('.sv',inn).disabled=true; };
     }
-    { const t=$('.tch',sc); if(t) t.onclick=()=>explainModal(L,L.explain||V.teacherAudio); }
+    { const t=$('.tch',sc); if(t) t.onclick=()=>explainModal(L,V.teacherAudio); }
   }
   if(store.get(KEY('done_L'+L.id),[]).includes('box')){ const nx=$('.bx-next',sc); }
 };
@@ -381,16 +387,18 @@ R.exam=function(ctx){ const {L,body,markDone}=ctx; const X=L.exam, N=X.q.length,
       <p>👀 النص يظهر بجانب السؤال دائمًا… ارجع إليه كلما احتجت.</p><p>💾 إجاباتك تُحفظ تلقائيًا، وتقدر تتنقل بين الأسئلة بحرية.</p><p>✅ التسليم <b>مرة واحدة فقط</b>، فراجع إجاباتك قبل التسليم.</p></div>
       <button class="b b-main go">${done()?'أكمل الاختبار ←':'ابدأ الاختبار ←'}</button></div>`;
     $('.go',sc).onclick=()=>{ if(!st.t0) st.t0=Date.now(); persist(); save(L,'exam-start',{}); test(); }; runFit(); }
-  function test(){ const i=st.i, q=X.q[i], T=X.texts[i<X.split?0:1];
-    sc.innerHTML=`<div class="ex2-wrap"><div class="ex2-text"><div class="ex2-th"><b>${T.title}</b><button class="b b-ghost b-sm im">🖼️ الصورة</button></div>
-        <div class="ex2-tb">${T.paras.map(x=>`<p>${esc(x)}</p>`).join('')}</div></div>
+  let tv=null;
+  function test(){ const i=st.i, q=X.q[i]; const qt=q.t!=null?q.t:(i<X.split?0:1); const ti=tv!=null?tv:(qt==='both'?0:qt); const T=X.texts[ti];
+    sc.innerHTML=`<div class="ex2-wrap"><div class="ex2-text"><div class="ex2-th"><span class="ex2-tt">${X.texts.map((x,k)=>`<button class="b b-sm ${k===ti?'b-main':'b-ghost'} tsw" data-k="${k}">${k?'النص الثاني':'النص الأول'}${qt===k||qt==='both'?' 📌':''}</button>`).join('')}</span><button class="b b-ghost b-sm im">🖼️ الصورة</button></div>
+        <div class="ex2-tb"><p class="ex2-ttl"><b>${T.title}</b></p>${T.paras.map(x=>`<p>${esc(x)}</p>`).join('')}${T.src?`<p class="ex2-src">${esc(T.src)}</p>`:''}</div></div>
       <div class="ex2-q"><div class="ex2-top"><span class="pill blue">السؤال ${AR(i+1)} من ${AR(N)}</span><span class="sp"></span><span class="muted ex2-c">أجبت عن ${AR(done())} من ${AR(N)}</span><button class="b b-ghost b-sm gridb">🔢 كل الأسئلة</button></div>
         <div class="ex2-bar"><i style="width:${done()/N*100}%"></i></div>
-        <p class="ex2-qt">${esc(q.q)}</p>${/الصورة \(\d\)/.test(q.q)?`<img class="ex2-qi" src="${T.img}" alt="">`:''}
+        <p class="ex2-qt">${esc(q.q)}</p>${/الصورة/.test(q.q)?`<img class="ex2-qi" src="${X.texts[qt==='both'?0:qt].img}" alt="">`:''}
         <div class="ex2-opts">${st.ord[i].map((oi,k)=>`<button class="choice ${st.ans[i]===oi?'sel':''}" data-o="${oi}"><span class="k">${LT[k]}</span>${esc(q.o[oi])}</button>`).join('')}</div>
         <div class="ex2-foot"><button class="b b-ghost pv" ${i?'':'disabled'}>→ السابق</button><span class="sp"></span>${i<N-1?'<button class="b b-main nx">التالي ←</button>':''}<button class="b b-green fin">تسليم الاختبار ✅</button></div>
         <div class="ex2-grid" style="display:none">${X.q.map((_,j)=>`<button class="${j===i?'cur':''} ${st.ans[j]!=null?'ok':''}" data-j="${j}">${AR(j+1)}</button>`).join('')}</div></div></div>`;
-    const go=j=>{ st.i=Math.max(0,Math.min(N-1,j)); persist(); test(); };
+    const go=j=>{ st.i=Math.max(0,Math.min(N-1,j)); tv=null; persist(); test(); };
+    $$('.tsw',sc).forEach(b=>b.onclick=()=>{ tv=+b.dataset.k; test(); });
     $$('.ex2-opts .choice',sc).forEach(b=>b.onclick=()=>{ st.ans[i]=+b.dataset.o; persist(); $$('.ex2-opts .choice',sc).forEach(x=>x.classList.toggle('sel',x===b));
       $('.ex2-c',sc).textContent='أجبت عن '+AR(done())+' من '+AR(N); $('.ex2-bar i',sc).style.width=done()/N*100+'%'; if(i<N-1) setTimeout(()=>go(i+1),350); });
     $('.pv',sc).onclick=()=>go(i-1); const nx=$('.nx',sc); if(nx) nx.onclick=()=>go(i+1);
@@ -451,7 +459,9 @@ R.journey=function(ctx){ const {L,body,markDone}=ctx; const J=L.journey;
     const au=new Audio(A.src); au.preload='metadata'; const pp=$('.jp-pp',host), cap=$('.jp-cap',host), bar=$('.jp-bar i',host), tt=$('.jp-t',host); let last=-1;
     const fmt=x=>{ x=Math.round(x||0); return AR(Math.floor(x/60))+':'+AR(String(x%60).padStart(2,'0')); };
     au.ontimeupdate=()=>{ const t=au.currentTime; bar.style.width=(t/(au.duration||A.dur)*100)+'%'; tt.textContent=fmt(t)+' / '+fmt(au.duration||A.dur);
-      const ci=A.cues.findIndex(c=>t>=c.s&&t<c.e+0.1); if(ci>=0&&ci!==last){ last=ci; cap.innerHTML=`<p class="pop">${esc(A.cues[ci].t)}</p>`;
+      let ci=-1; A.cues.forEach((c,k)=>{ if(t>=c.s-0.05) ci=k; });
+      if(ci>=0&&A.cues[ci].w) $$('.ww',cap).forEach(sp=>sp.classList.toggle('on',t>=+sp.dataset.t-0.05));
+      if(ci>=0&&ci!==last){ last=ci; const c=A.cues[ci], ws=c.t.split(' '); cap.innerHTML=`<p class="pop">${c.w&&c.w.length===ws.length?ws.map((w,k)=>`<span class="ww${t>=c.w[k]?' on':''}" data-t="${c.w[k]}">${esc(w)}</span>`).join(' '):esc(c.t)}</p>`;
         const tx=document.querySelector('.jt-body'); if(tx){ $$('.jt-body span',document).forEach((x,i)=>x.classList.toggle('on',i===ci)); const on=$('.jt-body span.on',document); if(on) on.scrollIntoView({block:'center',behavior:'smooth'}); } } };
     au.onplay=()=>pp.textContent='⏸'; au.onpause=()=>pp.textContent='▶'; au.onended=()=>{ pp.textContent='↺'; onEnd&&onEnd(); };
     pp.onclick=()=>au.paused?au.play().catch(()=>toast('اضغط مرة أخرى للتشغيل')):au.pause();
@@ -465,10 +475,10 @@ R.journey=function(ctx){ const {L,body,markDone}=ctx; const J=L.journey;
   let cur=null; const stop=()=>{ if(cur){ cur.pause(); cur=null; } };
 
   function start(){ stop();
-    sc.innerHTML=`<div class="jr-start"><div class="jr-hero" style="background-image:url(${J.trainImg})"><div class="jr-hero-in"><span class="pill orange">🚂 النشاط الختامي</span><h2>${L.title}</h2><p>من الفصل… إلى المستقبل</p></div></div>
+    sc.innerHTML=`<div class="jr-start"><div class="jr-hero" style="background-image:url(${J.trainImg})"><div class="jr-hero-in"><span class="pill orange">🚂 نشاط الربط والمراجعة</span><h2>${L.title}</h2><p>من الفصل… إلى المستقبل</p></div></div>
       <div class="jr-side"><p class="jr-h">🎧 استمع لحكاية الرحلة بصوت المعلمة</p><div class="jr-pl"></div>
         <div class="jr-wag"><img src="${J.wagonsImg}" alt=""></div>
-        <div class="row"><span class="muted" style="font-size:13px;font-weight:700">١٠ عربات • في كل عربة قطعة من خريطة مصر</span><span class="sp"></span><button class="b b-main go">🚂 اركب القطار ←</button></div></div></div>`;
+        <div class="row"><span class="muted" style="font-size:13px;font-weight:700">${AR(J.wagons.length)} عربات • في كل عربة قطعة من خريطة مصر</span><span class="sp"></span><button class="b b-main go">🚂 اركب القطار ←</button></div></div></div>`;
     cur=player(J.audio.trip,$('.jr-pl',sc)); $('.jr-wag img',sc).onclick=()=>lightbox(J.wagonsImg); $('.go',sc).onclick=()=>wagons(firstOpen()); runFit(); }
   const firstOpen=()=>{ const i=J.wagons.findIndex((w,wi)=>(w.cards||[w]).some((_,ci)=>!agreed.has(wi+'_'+ci))); return i<0?J.wagons.length-1:i; };
 
@@ -481,8 +491,8 @@ R.journey=function(ctx){ const {L,body,markDone}=ctx; const J=L.journey;
       <div class="jr-body"><div class="jr-card"><div class="jr-ch"><span class="pill blue">العربة ${AR(wi+1)}</span><b>${W.title}</b>${cards.length>1?`<span class="sp"></span><div class="jr-sub">${cards.map((c,k)=>`<button class="${k===ci?'on':''} ${agreed.has(wi+'_'+k)?'ok':''}" data-k="${k}">${agreed.has(wi+'_'+k)?'✓ ':''}${c.label}</button>`).join('')}</div>`:''}</div>
           <figure class="jr-img"><img src="${C.img}" alt=""><figcaption>🔍 اضغط لتكبير البطاقة واقرأ المواقف</figcaption></figure></div>
         <div class="jr-aside">${mapHTML()}
-          <div class="jr-q"><p>${C.q||'هل توافق على استكمال قطار التعلم المعكوس مع الحصول على جزء من خريطة مصر؟'}</p>
-            <button class="b ${done?'b-ghost':'b-green'} agree" ${done?'disabled':''}>${done?'✅ وافقت… حصلت على القطعة':'✅ '+(C.yes||'نعم، أوافق على استكمال الرحلة وجمع الخريطة')}</button></div>
+          <div class="jr-q"><p>${C.q||'راجع مع مجموعتك مهارات هذه العربة وبطاقتها، ثم احصل على قطعة جديدة من خريطة مصر.'}</p>
+            <button class="b ${done?'b-ghost':'b-green'} agree" ${done?'disabled':''}>${done?'✅ أتممت المراجعة… حصلت على القطعة':'✅ '+(C.yes||'أتممت مراجعة العربة، أريد قطعة الخريطة')}</button></div>
           <div class="row"><button class="b b-ghost b-sm back">← حكاية الرحلة</button><span class="sp"></span>${agreed.size===ALL.length?'<button class="b b-main fin">🗺️ الخريطتان ورسالة المعلمة ←</button>':''}</div></div></div>`;
     $$('.jw',sc).forEach(b=>b.onclick=()=>wagons(+b.dataset.i)); $$('.jr-sub button',sc).forEach(b=>b.onclick=()=>wagons(wi,+b.dataset.k));
     $('.jr-img',sc).onclick=()=>lightbox(C.img,W.title+(cards.length>1?' — '+C.label:''));
@@ -496,22 +506,133 @@ R.journey=function(ctx){ const {L,body,markDone}=ctx; const J=L.journey;
     sc.innerHTML=`<div class="jr-end"><div class="jr-maps"><figure data-i="0"><img src="${J.skillsImg}" alt=""><figcaption>🧠 خريطة مهارات القراءة التشاركية</figcaption></figure>
         <figure data-i="1"><img src="${J.egyptImg}" alt=""><figcaption>🇪🇬 خريطة مصر… اكتمل البازل بكم!</figcaption></figure></div>
       <div class="jr-letter"><img class="jr-stu" src="${J.studentsImg}" alt=""><div class="jr-lt"><span class="pill pink">💌 رسالة الوداع</span><h3>يا سفراء الرحلة… رسالة من معلمتكم</h3><div class="jr-pl2"></div>
-        <div class="row"><button class="b b-ghost b-sm again">🚃 العربات</button><span class="sp"></span><button class="b b-green yes" ${store.get(KEY('journey_yes'),0)?'disabled':''}>🚂 نعم… أوافق على سير القطار لتكملة الرحلة</button></div></div></div></div>`;
+        <div class="row"><button class="b b-ghost b-sm again">🚃 العربات</button><span class="sp"></span><button class="b b-green yes" ${store.get(KEY('journey_yes'),0)?'disabled':''}>🚂 أتممنا الرحلة… لننطلق إلى النشاط الختامي</button></div></div></div></div>`;
     const ims=[J.skillsImg,J.egyptImg]; $$('.jr-maps figure',sc).forEach(f=>f.onclick=()=>lightbox(ims[+f.dataset.i]));
     cur=player(J.audio.letter,$('.jr-pl2',sc)); $('.again',sc).onclick=()=>wagons(0);
-    $('.yes',sc).onclick=e=>{ store.set(KEY('journey_yes'),1); save(L,'journey-final',{agree:true}); e.target.disabled=true; e.target.textContent='🎉 دمتم سفرائي… ودامت رحلتنا'; confetti(160); };
+    $('.yes',sc).onclick=e=>{ store.set(KEY('journey_yes'),1); save(L,'journey-final',{agree:true}); e.target.disabled=true; e.target.textContent='🎉 دمتم سفرائي… ودامت رحلتنا'; confetti(160); setTimeout(()=>{ location.href='Lesson15_final.html'; },1800); };
     confetti(120); runFit(); }
 
-  (async()=>{ const need=L.needs||[]; const okL=await Promise.all(need.map(isDoneL));
+  (async()=>{ const need=L.needs||[]; const ADM=(((window.FLDB&&FLDB.user&&FLDB.user())||{}).role==='admin'); const okL=ADM?need.map(()=>true):await Promise.all(need.map(isDoneL));
     if(!okL.every(Boolean)){ const T=L.needTitles||{}; sc.innerHTML=`<div class="finale proj-lock"><span class="medal">🔒</span><h3>قطار الهولوجرام يتحرك بعد إنهاء الدروس التسعة</h3>
       <p class="muted">أكمل كل الدروس حتى «ثمرة قراءتي» ثم اركب القطار 🚂</p><div class="pl-list jr-ll">${need.map((id,k)=>`<a class="pl-it ${okL[k]?'ok':''}" href="Lesson${id}_aims.html"><span>${okL[k]?'✅':'⏳'}</span>${T[id]||id}</a>`).join('')}</div></div>`; runFit(); return; }
     agreed.size===ALL.length&&store.get(KEY('journey_yes'),0)?end():start(); })();
 };
 
+/* ===== النشاط الختامي: صحيفة رحلة التعلم المعكوس ===== */
+R.final=function(ctx){ const {L,body,markDone}=ctx; const FN=L.final; const isG=MODE==='guided';
+  const me=(window.FLDB&&FLDB.user&&FLDB.user())||{}; const ADM=me.role==='admin';
+  const SK=KEY('final'); const st=Object.assign({role:null,group:'',open:0,done:{},picks:{},notes:{},paper:{title:'',lesson:'',news:['','','','','',''],has:[]},posted:false},store.get(SK,{}));
+  const persist=()=>store.set(SK,st);
+  const sc=h(`<div class="screen on fn"></div>`); body.appendChild(sc);
+  const ALLSK=FN.news.flatMap(n=>n.skills);
+  const role=()=>FN.roles.find(r=>r.id===st.role);
+  const badge=()=>{ const r=role(); return r?`<div class="fn-badge"><img src="${r.img}" alt=""><div><b>🏅 ${r.name}</b><small>${esc(st.group||'مجموعتي')}</small></div><span class="fn-motto">${r.motto}</span></div>`:''; };
+  const isDoneL=async id=>{ const loc=store.get(KEY('done_L'+id),[]); if(loc.includes('harvest')) return true; try{ const r=await DB().getProgress(id); return !!(r&&r.includes&&r.includes('harvest')); }catch(e){ return false; } };
+  // الشاشة ١: الغلاف
+  function cover(){ sc.innerHTML=`<div class="fn-cover"><figure class="fn-cv"><img src="${FN.cover}" alt="غلاف الصحيفة"><figcaption>🔍 اضغط لتكبير الغلاف</figcaption></figure>
+      <div class="fn-cside"><span class="pill orange">📰 النشاط الختامي</span><h2>${L.title}</h2><p class="fn-sub">${FN.sub}</p><p class="muted fn-meta">${FN.meta}</p>
+        <div class="fn-goal"><b>🎯 الهدف القرائي والتشاركي:</b> ${FN.goal}</div>
+        <div class="fn-how"><b>${isG?'🧭 مهمتكم (موجهة):':'🎨 مهمتكم (حرة):'}</b> ${isG?'اقرؤوا أخبار الصحيفة الستة بالترتيب، واستخرجوا من كل خبر مهارات القراءة التشاركية التي مارسها أبطاله، حتى تكتمل المهارات الواحدة والعشرون على جداركم.':'اقرؤوا أخبار الصحيفة الستة، ثم أنتجوا صحيفتكم الخاصة عن رحلتكم في ستة أخبار مترابطة، تتضمن المهارات الواحدة والعشرين، وتنشرونها على الجدار التشاركي.'}</div>
+        <div class="row"><span class="sp"></span><button class="b b-main go">👥 تعرّف على أبطال الأدوار ←</button></div></div></div>`;
+    $('.fn-cv',sc).onclick=()=>lightbox(FN.cover,L.title); $('.go',sc).onclick=roles; runFit(); }
+  // الشاشة ٢: الأدوار والشارات
+  function roles(){ sc.innerHTML=`<div class="fn-roles"><div class="fn-rh"><h3>👥 أبطال الأدوار التشاركية الخمسة</h3><p class="muted">اختر دورك في مجموعتك؛ وستبقى شارتك معك حتى نهاية الرحلة.</p>
+        <input class="field fn-grp" maxlength="40" placeholder="اسم مجموعتك" value="${esc(st.group)}"></div>
+      <div class="fn-stage">${FN.roles.map(r=>`<button class="fn-hero ${st.role===r.id?'on':''}" data-r="${r.id}"><img class="fn-bub" src="${r.bubble}" alt="${r.name}"><img class="fn-ch" src="${r.img}" alt=""><span class="fn-nm">${r.name}</span></button>`).join('')}</div>
+      <div class="row"><button class="b b-ghost b-sm back">→ الغلاف</button><span class="sp"></span><span class="muted fn-pick">${role()?'دورك: <b>'+role().name+'</b>':'لم تختر دورك بعد'}</span><button class="b b-main go" ${role()?'':'disabled'}>📖 افتحوا الصحيفة ←</button></div></div>`;
+    $('.fn-grp',sc).oninput=e=>{ st.group=e.target.value; persist(); };
+    $$('.fn-hero',sc).forEach(b=>b.onclick=()=>{ st.role=b.dataset.r; persist(); save(L,'final-role',{role:role().name,group:st.group}); toast('🏅 حصلت على شارة: '+role().name); roles(); });
+    $('.back',sc).onclick=cover; $('.go',sc).onclick=()=>{ if(!st.group.trim()){ toast('✍️ اكتب اسم مجموعتك أولًا'); return; } story(st.open||0); }; runFit(); }
+  // الشاشة ٣: الصحيفة (مقدمة + ٦ أخبار + خاتمة)
+  const SEC=[{k:'intro',t:'المقدمة'}].concat(FN.news.map((n,i)=>({k:'n'+i,t:'الخبر '+n.n,i}))).concat([{k:'outro',t:'الخاتمة'}]);
+  const secDone=k=>k==='intro'?!!st.done.intro:k==='outro'?!!st.done.outro:!!st.done[k];
+  const firstOpen=()=>{ const i=SEC.findIndex(s=>!secDone(s.k)); return i<0?SEC.length-1:i; };
+  function story(si){ const fo=ADM?SEC.length-1:firstOpen(); si=Math.min(si,Math.max(fo,0)); st.open=si; persist(); const S=SEC[si];
+    let txt='',task='';
+    if(S.k==='intro'){ txt=FN.intro.map(p=>`<p>${esc(p)}</p>`).join('')+`<h4>🧑‍🤝‍🧑 أبطال الحكاية</h4><ul class="fn-heroes">${FN.heroes.map(x=>{ const [a,...b]=x.split(':'); return `<li><b>${esc(a)}:</b>${esc(b.join(':'))}</li>`; }).join('')}</ul>`;
+      task=`<div class="fn-task"><p>📌 اقرؤوا المقدمة معًا، ثم ليقل القائد: <b>«سنبدأ، لا يُنهي أحدٌ قبل زميله»</b>، وليقل المتنبئ: <b>«أتنبأ أننا سنكتشف…»</b>.</p><button class="b b-green ok1">✅ قرأنا المقدمة… افتحوا الخبر الأول</button></div>`; }
+    else if(S.k==='outro'){ txt=`<p>${esc(FN.outro)}</p>`+(FN.closingAudio?`<div class="fn-au"></div>`:'');
+      task=`<div class="fn-task"><p>🌟 <b>المعيار:</b> لا يُصدِّق التلميذ أي معلومةٍ إلا بعد أن يُفلترها بمِصفاة العقل.</p><button class="b b-green ok1">✅ أتممنا القراءة… إلى ${isG?'جدار المهارات':'صحيفتنا والجدار'}</button></div>`; }
+    else { const N=FN.news[S.i]; txt=`<h4>📰 الخبر ${N.n}: ${esc(N.title)}</h4>`+N.paras.map(p=>`<p>${esc(p)}</p>`).join('');
+      const r=role(); const rl=r?`<div class="fn-rl">🏅 <b>${r.name}:</b> ${r.line}</div>`:'';
+      if(isG){ const bank=st.picks['bank'+S.i]||(st.picks['bank'+S.i]=F.shuffle(N.skills.concat(F.shuffle(ALLSK.filter(x=>!N.skills.includes(x))).slice(0,3)))); persist();
+        const chosen=st.picks['n'+S.i]||[];
+        task=`<div class="fn-task">${rl}<p>🧩 <b>استخرجوا المهارات التي مارسها أبطال هذا الخبر بالترتيب الذي وردت به</b> (${AR(N.skills.length)} مهارات):</p>
+          <ol class="fn-sel">${chosen.map(x=>`<li>${esc(x)}</li>`).join('')||'<li class="muted">اضغطوا على المهارات بالترتيب…</li>'}</ol>
+          <div class="fn-bank">${bank.map(x=>`<button class="chip ${chosen.includes(x)?'used':''}" data-s="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+          <div class="fb"><span class="e"></span><div class="m"></div></div>
+          <div class="row"><button class="b b-ghost b-sm clr">↺ إعادة</button><button class="b b-ghost b-sm hnt">💡 تلميح</button><span class="sp"></span><button class="b b-main chk" ${secDone(S.k)?'disabled':''}>${secDone(S.k)?'✅ تم':'تحقق ✔'}</button></div></div>`; }
+      else { task=`<div class="fn-task">${rl}<p>✍️ <b>ما المهارات التي مارسها أبطال هذا الخبر؟</b> اكتبوها بأسلوبكم، مع دليل من الخبر لكل مهارة.</p>
+          <textarea class="field fn-note" rows="6" placeholder="المهارة الأولى: … والدليل: «…»">${esc(st.notes['n'+S.i]||'')}</textarea>
+          <div class="row"><span class="muted fn-cnt"></span><span class="sp"></span><button class="b b-main sv">${secDone(S.k)?'✏️ تحديث':'💾 حفظ والانتقال'}</button></div></div>`; } }
+    sc.innerHTML=`<div class="fn-wrap">${badge()}<div class="fn-tl">${SEC.map((x,k)=>`<button class="${k===si?'on':''} ${secDone(x.k)?'ok':''} ${k>fo?'lk':''}" data-k="${k}">${secDone(x.k)?'✅ ':k>fo?'🔒 ':''}${x.t}</button>`).join('')}</div>
+      <div class="fn-paper"><article class="fn-art">${txt}</article><aside class="fn-side">${task}</aside></div></div>`;
+    $$('.fn-tl button',sc).forEach(b=>b.onclick=()=>{ const k=+b.dataset.k; if(k>fo){ toast('🔒 لا يُفتح هذا الجزء إلا بعد إنهاء ما قبله'); return; } story(k); });
+    const next=()=>{ const n=si+1; if(n<SEC.length) story(n); else finale(); };
+    const ok1=$('.ok1',sc); if(ok1) ok1.onclick=()=>{ st.done[S.k]=true; persist(); next(); };
+    if(S.k.startsWith('n')&&isG){ const N=FN.news[S.i]; const chosen=st.picks['n'+S.i]=st.picks['n'+S.i]||[];
+      $$('.fn-bank .chip',sc).forEach(c=>c.onclick=()=>{ if(secDone(S.k)) return; const s=c.dataset.s; const ix=chosen.indexOf(s); if(ix>=0) chosen.splice(ix,1); else chosen.push(s); persist(); story(si); });
+      $('.clr',sc).onclick=()=>{ if(secDone(S.k)) return; st.picks['n'+S.i]=[]; persist(); story(si); };
+      $('.hnt',sc).onclick=()=>F.setFb($('.fb',sc),'info','💡','تتبّعوا الأفعال التي تسبق أقوال الأبطال (مثل: فتنبأت، وحدَّدت، وربطت، فولَّدت…)؛ فكل فعل منها يدل على مهارة.');
+      $('.chk',sc).onclick=()=>{ const ok=chosen.length===N.skills.length&&N.skills.every((x,k)=>chosen[k]===x); const set=N.skills.every(x=>chosen.includes(x))&&chosen.length===N.skills.length;
+        save(L,'final-news',{news:N.n,answer:chosen.join(' ← '),ok});
+        if(ok){ st.done[S.k]=true; persist(); confetti(40); F.setFb($('.fb',sc),'ok','✅','أحسنتم! استخرجتم مهارات الخبر '+N.n+' بترتيبها الصحيح، وأُضيفت إلى جداركم 🧱'); setTimeout(next,1400); }
+        else F.setFb($('.fb',sc),'bad','✖',set?'المهارات صحيحة، لكن الترتيب غير دقيق؛ أعيدوا قراءة الخبر وتتبّعوا تسلسلها.':'راجعوا اختياركم: بعض المهارات ليست في هذا الخبر، أو ناقصة.'); };
+    }
+    if(S.k.startsWith('n')&&!isG){ const ta=$('.fn-note',sc), cn=$('.fn-cnt',sc); const cnt=()=>{ const w=ta.value.trim().split(/\s+/).filter(Boolean).length; cn.textContent='عدد الكلمات: '+AR(w); return w; }; cnt();
+      ta.oninput=()=>{ st.notes['n'+S.i]=ta.value; persist(); cnt(); };
+      $('.sv',sc).onclick=()=>{ if(cnt()<15){ toast('✍️ اكتبوا ١٥ كلمة على الأقل مع الدليل'); return; } st.done[S.k]=true; persist(); save(L,'final-news',{news:FN.news[S.i].n,answer:ta.value}); toast('💾 حُفظت إجابتكم'); next(); }; }
+    if(S.k==='outro'&&FN.closingAudio) audioBox($('.fn-au',sc),FN.closingAudio);
+    runFit(); }
+  function audioBox(host,src){ host.innerHTML=`<audio controls preload="metadata" src="${src}" style="width:100%"></audio>`; }
+  // الشاشة ٤: الجدار
+  function finale(){ const all=SEC.every(s=>secDone(s.k));
+    let mine='';
+    if(isG){ mine=`<div class="fn-myw"><h4>🧱 ${FN.wallTitle}</h4><ol class="fn-21">${FN.news.map((n,i)=>n.skills.map(x=>`<li><span class="fn-nn">${n.n}</span>${esc(x)}</li>`).join('')).join('')}</ol></div>`; }
+    else { const P=st.paper; mine=`<div class="fn-myw fn-pp"><h4>📰 صحيفتنا الخاصة</h4>
+        <div class="fn-pg"><input class="field pt" placeholder="عنوان صحيفتنا" value="${esc(P.title)}"><select class="field pl"><option value="">— الدرس الذي طبّقنا عليه —</option>${Object.values(L.needTitles).map(t=>`<option ${P.lesson===t?'selected':''}>${t}</option>`).join('')}</select></div>
+        ${['الأول','الثاني','الثالث','الرابع','الخامس','السادس'].map((n,k)=>`<textarea class="field pn" data-k="${k}" rows="2" placeholder="الخبر ${n}: …">${esc(P.news[k]||'')}</textarea>`).join('')}
+        <details class="fn-has"><summary>✔️ المهارات التي تضمّنتها صحيفتنا (${AR(P.has.length)} من ${AR(ALLSK.length)})</summary><div>${ALLSK.map((x,k)=>`<label><input type="checkbox" data-k="${k}" ${P.has.includes(k)?'checked':''}> ${esc(x)}</label>`).join('')}</div></details>
+        <div class="fn-mb"></div></div>`; }
+    sc.innerHTML=`<div class="fn-wrap">${badge()}<div class="fn-final"><div class="fn-col">${mine}
+        <div class="row"><button class="b b-ghost b-sm back">→ الصحيفة</button><span class="sp"></span><button class="b b-green pub">${st.posted?'🔁 تحديث ما نشرناه':'📌 انشروا على الجدار التشاركي'}</button></div></div>
+      <div class="fn-col"><h4>🗳️ الجدار التشاركي: صوّتوا وعلّقوا</h4><p class="muted" style="margin:0 0 6px">صوّتوا تصويتًا عاطفيًّا ❤️ لأعمال المجموعات الأخرى، وعلّقوا: «${FN.voteLine}»</p><div class="fn-wall"><p class="muted">⏳ جارٍ تحميل الجدار…</p></div></div></div></div>`;
+    $('.back',sc).onclick=()=>story(SEC.length-1);
+    if(!isG){ const P=st.paper; $('.pt',sc).oninput=e=>{ P.title=e.target.value; persist(); }; $('.pl',sc).onchange=e=>{ P.lesson=e.target.value; persist(); };
+      $$('.pn',sc).forEach(t=>t.oninput=()=>{ P.news[+t.dataset.k]=t.value; persist(); });
+      $$('.fn-has input',sc).forEach(c=>c.onchange=()=>{ const k=+c.dataset.k; P.has=c.checked?[...new Set(P.has.concat(k))]:P.has.filter(x=>x!==k); persist(); $('.fn-has summary',sc).textContent=`✔️ المهارات التي تضمّنتها صحيفتنا (${AR(P.has.length)} من ${AR(ALLSK.length)})`; });
+      const mb=mediaBox([{kind:'photo',label:'صورة صحيفتكم (اختياري)',n:2}],'L15_final',null,()=>'📰 النشاط الختامي: صحيفة رحلة التعلم المعكوس'); $('.fn-mb',sc).appendChild(mb); }
+    $('.pub',sc).onclick=async()=>{ let text,data;
+      if(isG){ if(!all){ toast('🔒 أكملوا الأخبار الستة أولًا'); return; } text='🧱 '+FN.wallTitle+'\n'+ALLSK.map((x,k)=>AR(k+1)+'. '+x).join('\n'); data={skills:ALLSK}; }
+      else { const P=st.paper; if(!P.title.trim()||!P.lesson||P.news.filter(x=>x.trim().length>10).length<6){ toast('✍️ اكتبوا العنوان واختاروا الدرس وأكملوا الأخبار الستة'); return; }
+        text='📰 '+P.title+' — (درس: '+P.lesson+')\n'+P.news.map((x,k)=>'الخبر '+['الأول','الثاني','الثالث','الرابع','الخامس','السادس'][k]+': '+x).join('\n'); data={paper:P}; }
+      try{ await DB().addComment({lesson:15,page:'wall',kind:'post',group:st.group,role:role()?role().name:'',text}); st.posted=true; persist(); save(L,'final-wall',Object.assign({group:st.group,role:role()&&role().name},data));
+        markDone('final'); confetti(120); toast('📌 نُشر عملكم على الجدار التشاركي'); finale(); }catch(e){ toast('تعذّر النشر: '+e.message); } };
+    wall($('.fn-wall',sc)); runFit(); }
+  let unsub=null;
+  function wall(host){ if(unsub&&typeof unsub==='function') try{ unsub(); }catch(e){}
+    const paint=list=>{ if(!document.body.contains(host)) return; const W=list.filter(c=>c.page==='wall');
+      const posts=W.filter(c=>c.kind==='post'); const latest={}; posts.forEach(p=>{ latest[p.uid]=p; }); const P=Object.values(latest).sort((a,b)=>b.at-a.at);
+      if(!P.length){ host.innerHTML='<p class="muted">لم تنشر أي مجموعة بعد… كونوا أول من ينشر!</p>'; return; }
+      host.innerHTML=P.map(p=>{ const hearts=W.filter(c=>c.kind==='heart'&&c.parentId===p.id); const mineH=hearts.some(x=>x.uid===me.uid); const reps=W.filter(c=>c.kind==='reply'&&c.parentId===p.id);
+        return `<div class="fn-post ${p.uid===me.uid?'mine':''}" data-id="${p.id}"><div class="fn-ph"><b>${esc(p.group||p.name)}</b><small>${esc(p.name)}${p.role?' — '+esc(p.role):''}</small><span class="sp"></span><button class="b b-sm ${mineH?'b-main':'b-ghost'} hrt" ${p.uid===me.uid||mineH?'disabled':''}>❤️ ${AR(hearts.length)}</button></div>
+          <pre class="fn-pt">${esc(p.text)}</pre>
+          <div class="fn-reps">${reps.map(r=>`<div class="fn-rp"><b>${esc(r.name)}:</b> ${esc(r.text)}</div>`).join('')}</div>
+          ${p.uid===me.uid?'':`<div class="fn-rf"><input class="field rin" placeholder="${FN.voteLine}"><button class="b b-sm b-main rsend">إرسال</button></div>`}</div>`; }).join('');
+      $$('.fn-post',host).forEach(el=>{ const id=el.dataset.id; const hb=$('.hrt',el); if(hb) hb.onclick=async()=>{ hb.disabled=true; await DB().addComment({lesson:15,page:'wall',kind:'heart',parentId:id,text:'❤️'}); save(L,'final-vote',{post:id}); };
+        const rs=$('.rsend',el); if(rs) rs.onclick=async()=>{ const v=$('.rin',el).value.trim(); if(v.length<8){ toast('💬 اكتبوا تعليقًا يبدأ بـ: أقوى دليلٍ أقنعني هو… لأن…'); return; } await DB().addComment({lesson:15,page:'wall',kind:'reply',parentId:id,text:v}); save(L,'final-comment',{post:id,text:v}); toast('💬 أُرسل تعليقكم'); }; }); };
+    try{ unsub=DB().listComments(15,paint); }catch(e){ host.innerHTML='<p class="muted">تعذّر تحميل الجدار.</p>'; } }
+  // البوابة: بعد إنهاء الدروس التسعة
+  (async()=>{ const need=L.needs||[]; const okL=ADM?need.map(()=>true):await Promise.all(need.map(isDoneL));
+    if(!okL.every(Boolean)){ const T=L.needTitles||{}; sc.innerHTML=`<div class="finale proj-lock"><span class="medal">🔒</span><h3>النشاط الختامي يُفتح بعد إنهاء الدروس التسعة</h3>
+      <p class="muted">أكمل كل الدروس حتى «ثمرة قراءتي» ثم عُد إلى هنا 📰</p><div class="pl-list jr-ll">${need.map((id,k)=>`<a class="pl-it ${okL[k]?'ok':''}" href="Lesson${id}_aims.html"><span>${okL[k]?'✅':'⏳'}</span>${T[id]||id}</a>`).join('')}</div></div>`; runFit(); return; }
+    if(!st.role) cover(); else if(SEC.every(s=>secDone(s.k))) finale(); else story(st.open||0); })();
+};
+
 R.project=function(ctx){ const {L,body}=ctx; const need=L.needs||[];
   const isDone=async id=>{ const loc=store.get(KEY('done_L'+id),[]); if(loc.includes('harvest')) return true; try{ const r=await DB().getProgress(id); return !!(r&&r.includes&&r.includes('harvest')); }catch(e){ return false; } };
   const T=L.needTitles||{};
-  (async()=>{ const st=await Promise.all(need.map(isDone));
+  (async()=>{ const ADM=(((window.FLDB&&FLDB.user&&FLDB.user())||{}).role==='admin'); const st=ADM?need.map(()=>true):await Promise.all(need.map(isDone));
     if(st.every(Boolean)) return R.activity(Object.assign({},ctx,{markDone:()=>ctx.markDone('project')}));
     body.appendChild(h(`<div class="screen on"><div class="finale proj-lock"><span class="medal">🔒</span><h3>مشروع الوحدة يُفتح بعد إنهاء دروسها الثلاثة</h3>
       <p class="muted">أكمل كل خطوات الدروس حتى «ثمرة قراءتي» ثم ارجع هنا 💪</p>
@@ -526,7 +647,7 @@ R.activity=function(ctx){ const {L,body,markDone}=ctx; const A=(L.activities||{}
   const panes=$('.ac-panes',sc);
   A.forEach((a,i)=>panes.appendChild(buildAct(a,i)));
   const fin=h(`<div class="ac-pane finale" data-i="done"><span class="medal">🏅</span><h3>أنجزت ${isG?'الأنشطة الموجّهة':'الأنشطة الحرة'}!</h3><p class="muted">تم حفظ أعمالك في ملف إنجازك على المنصة</p>
-    <div class="row" style="flex-wrap:wrap;justify-content:center">${nextBtn(ctx)}</div></div>`);
+    <div class="row" style="flex-wrap:wrap;justify-content:center"><a class="b b-ghost" style="text-decoration:none" href="../portfolio.html">📁 ملف إنجازي</a>${nextBtn(ctx)}</div></div>`);
   panes.appendChild(fin);
   function show(i){ $$('.ac-tabs button',sc).forEach(b=>b.classList.toggle('on',b.dataset.i==String(i))); $$('.ac-pane',panes).forEach(p=>p.classList.toggle('on',p.dataset.i==String(i))); runFit(); }
   $$('.ac-tabs button',sc).forEach(b=>b.onclick=()=>show(+b.dataset.i));
@@ -536,7 +657,7 @@ R.activity=function(ctx){ const {L,body,markDone}=ctx; const A=(L.activities||{}
     const nx=A.findIndex((_,j)=>!saved[j]); if(nx<0){ markDone('activity'); setTimeout(()=>show('done'),900); } else setTimeout(()=>show(nx),900); }
   function buildAct(a,i){
     const p=h(`<div class="ac-pane" data-i="${i}"><div class="ac-h"><span class="pill orange">${isG?'نشاط موجّه':'نشاط حر'} ${AR(i+1)}</span><h3 class="fun">${a.title}</h3>${a.skill?`<span class="pill green">🎯 ${a.skill}</span>`:''}</div>
-      <p class="task ac-task">${a.task}</p><div class="ac-body"></div><div class="fb"><span class="e"></span><span class="m"></span></div>
+      <div class="ac-ins"><div class="task ac-task"><b class="ac-lbl">📋 التعليمات:</b> ${a.task}</div>${a.steps&&a.steps.items&&a.steps.items.length?`<div class="ac-steps"><b class="ac-lbl">${/المطلوب/.test(a.steps.h)?'👥':'📤'} ${a.steps.h}:</b><ol>${a.steps.items.map(x=>`<li>${x}</li>`).join('')}</ol></div>`:''}</div><div class="ac-body"></div><div class="fb"><span class="e"></span><span class="m"></span></div>
       <div class="row ac-foot"><span class="sp"></span>${a.hint?'<button class="b b-hint b-sm ah">💡 تلميح</button>':''}<button class="b b-main sv">💾 حفظ النشاط</button></div></div>`);
     const bd=$('.ac-body',p), fb=$('.fb',p); let get=()=>({}), valid=()=>true, check=null;
     if(a.hint) $('.ah',p).onclick=()=>setFb(fb,'hint','💡',a.hint,'تلميح');
@@ -636,11 +757,14 @@ R.activity=function(ctx){ const {L,body,markDone}=ctx; const A=(L.activities||{}
    6) تذكرة الخروج
    ========================================================= */
 R.exit=function(ctx){ const {L,body,markDone}=ctx; const Q=(L.exit||{})[MODE]||[]; const ans=Q.map(()=>null);
+  const SUM=L.exitMode==='summative';
   const prev=store.get(KEY('exit_L'+L.id),null);
+  const ordKey=KEY('exord_L'+L.id); let ORD=store.get(ordKey,null);
+  if(SUM&&(!ORD||ORD.length!==Q.length)){ ORD=Q.map(q=>F.shuffle((q.o||[]).map((_,k)=>k))); store.set(ordKey,ORD); }
   const sc=h(`<div class="screen on"><div class="qz">
-    <div class="qz-top"><span class="pill pink">🎟️ تذكرة الخروج</span><div class="dots click">${Q.map((_,i)=>`<i data-i="${i}">${AR(i+1)}</i>`).join('')}</div><span class="sp"></span><span class="pill">${isG?'🧭 المسار الموجّه':'🎨 المسار الحر'}</span></div>
+    <div class="qz-top"><span class="pill pink">${SUM?'📝 التقويم الختامي الفردي':'🎟️ تذكرة الخروج'}</span><div class="dots click">${Q.map((_,i)=>`<i data-i="${i}">${AR(i+1)}</i>`).join('')}</div><span class="sp"></span><span class="pill">${isG?'🧭 المسار الموجّه':'🎨 المسار الحر'}</span></div>
     <div class="qz-card ex-card"></div>
-    <div class="qz-foot"><button class="b b-ghost pv">→ السابق</button><span class="muted cnt" style="font-size:13px;font-weight:700"></span><span class="sp"></span><button class="b b-main nx">التالي ←</button><button class="b b-green fin">تسليم التذكرة ✅</button></div>
+    <div class="qz-foot"><button class="b b-ghost pv">→ السابق</button><span class="muted cnt" style="font-size:13px;font-weight:700"></span><span class="sp"></span><button class="b b-main nx">التالي ←</button><button class="b b-green fin">${SUM?'تسليم التقويم ✅':'تسليم التذكرة ✅'}</button></div>
   </div></div>`);
   body.appendChild(sc);
   const card=$('.ex-card',sc), dots=$$('.dots i',sc); let i=0;
@@ -649,11 +773,11 @@ R.exit=function(ctx){ const {L,body,markDone}=ctx; const Q=(L.exit||{})[MODE]||[
   function show(n){ i=n; const q=Q[i]; card.innerHTML=`<p class="qz-q"><span class="qn">${AR(i+1)}</span>${q.q}</p>${q.quote?`<div class="bx-quote">${q.quote}</div>`:''}`;
     const fb=h('<div class="fb"><span class="e"></span><span class="m"></span></div>');
     if(q.type==='choice'||q.type==='scale'||q.type==='yesno'){
-      const opts=q.o||(q.type==='yesno'?['نعم','لا']:[]);
-      const w=h(`<div class="ex-opts t-${q.type}">${opts.map((o,k)=>`<button class="choice ${ans[i]===o?'sel':''}" data-k="${k}"><span class="k">${q.type==='scale'?['😣','🙁','😐','🙂','😄'][k]||'•':LET[k]}</span>${o}</button>`).join('')}</div>`);
+      const opts=q.o||(q.type==='yesno'?['نعم','لا']:[]); const ord=SUM&&ORD&&ORD[i]?ORD[i]:opts.map((_,k)=>k);
+      const w=h(`<div class="ex-opts t-${q.type}">${ord.map((k,pos)=>[opts[k],k,pos]).map(([o,k,pos])=>`<button class="choice ${ans[i]===o?'sel':''}" data-k="${k}"><span class="k">${q.type==='scale'?['😣','🙁','😐','🙂','😄'][k]||'•':LET[SUM?pos:k]}</span>${o}</button>`).join('')}</div>`);
       card.appendChild(w);
       $$('.choice',w).forEach(b=>b.onclick=()=>{ const k=+b.dataset.k; ans[i]=opts[k]; $$('.choice',w).forEach(x=>x.classList.toggle('sel',x===b)); paintDots();
-        if(isG&&q.c!=null){ if(k===q.c){ b.classList.add('right'); setFb(fb,'ok','🌟',q.ok||'أحسنت!','إجابة صحيحة ✔'); } else { b.classList.add('wrong'); setFb(fb,'hint','💡',q.hint||'فكّر مرة أخرى','تلميح'); } } });
+        if(isG&&q.c!=null&&!SUM){ if(k===q.c){ b.classList.add('right'); setFb(fb,'ok','🌟',q.ok||'أحسنت!','إجابة صحيحة ✔'); } else { b.classList.add('wrong'); setFb(fb,'hint','💡',q.hint||'فكّر مرة أخرى','تلميح'); } } });
       if(q.text){ const t=h(`<textarea class="field" rows="2" placeholder="${q.text}"></textarea>`); card.appendChild(t); t.value=(ans[i+'_t']||''); t.oninput=()=>ans[i+'_t']=t.value; }
     } else {
       if(q.type==='emoji'){ const em=h(`<div class="emo">${['😍','😄','🙂','😐','😕','😢','🤩','💪','🙏','❤️'].map(e=>`<button>${e}</button>`).join('')}</div>`); card.appendChild(em);
@@ -668,10 +792,16 @@ R.exit=function(ctx){ const {L,body,markDone}=ctx; const Q=(L.exit||{})[MODE]||[
   $('.pv',sc).onclick=()=>show(i-1); $('.nx',sc).onclick=()=>show(i+1);
   $('.fin',sc).onclick=()=>{ const miss=Q.map((q,k)=>(ans[k]==null||ans[k]==='')&&!q.optional?k:-1).filter(k=>k>=0);
     if(miss.length){ toast('باقي '+AR(miss.length)+' سؤال بدون إجابة'); return show(miss[0]); }
-    const out=Q.map((q,k)=>({q:q.q.replace(/<[^>]+>/g,''),a:ans[k],note:ans[k+'_t']||''}));
-    store.set(KEY('exit_L'+L.id),out); save(L,'exit',{answers:out}); markDone('exit'); confetti(70);
-    sc.innerHTML=`<div class="finale"><span class="medal">🎟️</span><h3>تم تسليم تذكرة الخروج</h3><p class="muted">شكرًا لمشاركتك! رأيك يهمنا لتطوير تجربتك.</p><div class="row" style="justify-content:center">${nextBtn(ctx)}</div></div>`; runFit(); };
-  if(prev){ sc.innerHTML=`<div class="finale"><span class="medal">✅</span><h3>سلّمت تذكرة الخروج من قبل</h3><p class="muted">يمكنك المتابعة للخطوة التالية.</p><div class="row" style="justify-content:center"><button class="b b-ghost again">✏️ تعديل إجاباتي</button>${nextBtn(ctx)}</div></div>`;
+    const out=Q.map((q,k)=>({q:q.q.replace(/<[^>]+>/g,''),a:ans[k],note:ans[k+'_t']||'',...(SUM&&q.c!=null?{key:q.o[q.c],ok:ans[k]===q.o[q.c]}:{})}));
+    const score=SUM?out.filter(x=>x.ok).length:null;
+    store.set(KEY('exit_L'+L.id),out); save(L,'exit',SUM?{answers:out,score,of:Q.length}:{answers:out}); markDone('exit'); confetti(70);
+    sc.innerHTML=SUM?sumHTML(out):`<div class="finale"><span class="medal">🎟️</span><h3>تم تسليم تذكرة الخروج</h3><p class="muted">شكرًا لمشاركتك! رأيك يهمنا لتطوير تجربتك.</p><div class="row" style="justify-content:center">${nextBtn(ctx)}</div></div>`; runFit(); };
+  function sumHTML(out){ const sc2=out.filter(x=>x.ok).length;
+    return `<div class="finale sum-fin"><span class="medal">${sc2===out.length?'🏆':sc2>=Math.ceil(out.length*.6)?'🌟':'📘'}</span><h3>درجتك في التقويم: ${AR(sc2)} من ${AR(out.length)}</h3>
+      <div class="sum-rev">${out.map((x,k)=>`<div class="sr ${x.ok?'ok':'no'}"><b>${AR(k+1)}. ${x.ok?'✔':'✖'}</b> <span>${esc(x.q)}</span>${x.ok?'':`<small>الإجابة الصحيحة: ${esc(x.key||'')}</small>`}</div>`).join('')}</div>
+      <div class="row" style="justify-content:center">${nextBtn(ctx)}</div></div>`; }
+  if(prev&&SUM&&prev.length&&prev[0].key!==undefined){ sc.innerHTML=sumHTML(prev); }
+  else if(prev){ sc.innerHTML=`<div class="finale"><span class="medal">✅</span><h3>سلّمت ${SUM?'التقويم':'تذكرة الخروج'} من قبل</h3><p class="muted">يمكنك المتابعة للخطوة التالية.</p><div class="row" style="justify-content:center"><button class="b b-ghost again">✏️ تعديل إجاباتي</button>${nextBtn(ctx)}</div></div>`;
     $('.again',sc).onclick=()=>{ store.set(KEY('exit_L'+L.id),null); location.reload(); }; }
   else show(0);
 };
@@ -682,7 +812,7 @@ R.exit=function(ctx){ const {L,body,markDone}=ctx; const Q=(L.exit||{})[MODE]||[
 R.harvest=function(ctx){ const {L,body,markDone}=ctx;
   const sc=h(`<div class="screen on"><div class="hv">
     <div class="hv-tree"><span class="hv-t">🌳</span><span class="hv-a a1">🍎</span><span class="hv-a a2">🍎</span><span class="hv-a a3">🍏</span></div>
-    <div class="hv-card"><span class="pill green">🍎 في آخر الدرس</span><h3 class="fun">ايه ثمرة قراءتك في سطرين؟</h3>
+    <div class="hv-card"><span class="pill green">🍎 في آخر الدرس</span><h3 class="fun">ما ثمرة قراءتك في سطرين؟</h3>
       <p class="muted">اكتب أهم ما خرجت به من درس «${L.title}» بأسلوبك، في سطرين فقط.</p>
       <textarea class="field hv-ta" rows="2" maxlength="220" placeholder="ثمرة قراءتي في هذا الدرس أن…"></textarea>
       <div class="row"><span class="muted cnt" style="font-size:12.5px;font-weight:700"></span><span class="sp"></span><span class="hv-saved muted" style="font-size:12.5px"></span><button class="b b-green sv">💾 حفظ</button></div>

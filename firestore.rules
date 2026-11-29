@@ -21,7 +21,10 @@ service cloud.firestore {
     // كل الإجابات والأنشطة (يكتبها الطالب، يقرؤها المشرف)
     match /responses/{id} {
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
-      allow read, delete: if isAdmin();
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow delete: if isAdmin();
+      // تعليق المعلمة على إجابة الطالب (يظهر للطالب في ملف إنجازه)
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['teacherNote','noteAt']);
     }
     // التظليل وثمرة القراءة والتصويت (مستند لكل طالب في كل درس)
     match /highlights/{id} { allow read, write: if ownsId(id) || isAdmin(); }

@@ -61,6 +61,8 @@ const FB={
   async saveResponse(lesson,step,data){ const p=this.profile; if(!p) return;
     try{ await this.fs.collection('responses').add({uid:p.uid,name:p.name||'',username:p.username||'',group:p.group||'',pattern:MODE,lesson:+lesson,step,data:JSON.parse(JSON.stringify(data||{})),at:now()}); }catch(e){ console.warn(e); } },
   async listResponses(){ const s=await this.fs.collection('responses').orderBy('at','desc').limit(5000).get(); return s.docs.map(d=>Object.assign({id:d.id},d.data())); },
+  async myResponses(){ const p=this.profile; if(!p) return []; const s=await this.fs.collection('responses').where('uid','==',p.uid).get(); return s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>(x.at||0)-(y.at||0)); },
+  async setNote(id,note){ await this.fs.collection('responses').doc(id).update({teacherNote:note,noteAt:now()}); },
   async getProgress(lesson){ const p=this.profile; if(!p) return []; try{ const s=await this.fs.collection('progress').doc(p.uid).get(); return (s.exists&&s.data()['L'+lesson])||[]; }catch(e){ return []; } },
   async setProgress(lesson,done){ const p=this.profile; if(!p) return; try{ await this.fs.collection('progress').doc(p.uid).set({['L'+lesson]:done,name:p.name||'',pattern:MODE,at:now()},{merge:true}); }catch(e){} },
   async allProgress(){ const s=await this.fs.collection('progress').get(); return s.docs.map(d=>Object.assign({uid:d.id},d.data())); },
@@ -113,6 +115,8 @@ const LO={
   _push(k,o){ const a=ls.get(this.K(k),[]); a.push(o); ls.set(this.K(k),a); },
   async saveResponse(lesson,step,data){ const p=this.profile; if(!p) return; this._push('responses',{id:uid8(),uid:p.uid,name:p.name,username:p.username||'',group:p.group||'',pattern:MODE,lesson:+lesson,step,data:JSON.parse(JSON.stringify(data||{})),at:now()}); },
   async listResponses(){ return ls.get(this.K('responses'),[]).slice().reverse(); },
+  async myResponses(){ const p=this.profile; if(!p) return []; return ls.get(this.K('responses'),[]).filter(r=>r.uid===p.uid); },
+  async setNote(id,note){ const all=ls.get(this.K('responses'),[]); const r=all.find(x=>x.id===id); if(r){ r.teacherNote=note; r.noteAt=now(); } ls.set(this.K('responses'),all); },
   async getProgress(lesson){ const p=this.profile; if(!p) return []; return (ls.get(this.K('progress'),{})[p.uid]||{})['L'+lesson]||[]; },
   async setProgress(lesson,done){ const p=this.profile; if(!p) return; const all=ls.get(this.K('progress'),{}); all[p.uid]=Object.assign(all[p.uid]||{},{['L'+lesson]:done,name:p.name,pattern:MODE,at:now()}); ls.set(this.K('progress'),all); },
   async allProgress(){ const all=ls.get(this.K('progress'),{}); return Object.keys(all).map(k=>Object.assign({uid:k},all[k])); },
@@ -148,7 +152,7 @@ const DB={
     return r; },
   loginAdmin:(e,p)=>B.loginAdmin(e,p), logout:()=>B.logout(),
   createStudent:d=>B.createStudent(d), listStudents:()=>B.listStudents(), updateStudent:(u,d)=>B.updateStudent(u,d),
-  saveResponse:(l,s,d)=>B.saveResponse(l,s,d), listResponses:()=>B.listResponses(),
+  saveResponse:(l,s,d)=>B.saveResponse(l,s,d), listResponses:()=>B.listResponses(), myResponses:()=>B.myResponses(), setNote:(id,n)=>B.setNote(id,n),
   getProgress:l=>B.getProgress(l), setProgress:(l,d)=>B.setProgress(l,d), allProgress:()=>B.allProgress(),
   getHighlights:l=>B.getHighlights(l), setHighlights:(l,i)=>B.setHighlights(l,i), allHighlights:()=>B.allHighlights(),
   listComments:(l,cb)=>B.listComments(l,cb), addComment:c=>B.addComment(c), deleteComment:id=>B.deleteComment(id), allComments:()=>B.allComments(),
@@ -168,7 +172,7 @@ function portal(){ // شاشة البوابة: الشعارات + عنوان ا�
       <div class="pt-logos"><img class="pt-lg sq" src="${up}assets/img/logo_zu.png" alt="جامعة الزقازيق"><div class="pt-mid"><img class="pt-lg rd" src="${up}assets/img/logo_dept.png" alt="">
         <h1>بيئة تعلم معكوس لتنمية مهارات القراءة التشاركية باللغة العربية والتقبل التكنولوجي لدى تلاميذ الصف الثالث الإعدادي</h1>
         <p class="pt-sub">${pat}</p></div><img class="pt-lg sq" src="${up}assets/img/logo_fse.png" alt="كلية التربية النوعية"></div>
-      <div class="pt-cards"><div class="pt-card st"><span class="pt-ic">🎓</span><h3>بوابة دخول الطالب</h3><p>ادخل باسم المستخدم وكلمة المرور اللي أعطتها لك المعلمة… وابدأ رحلة التعلم</p><button class="pt-btn st">ابدأ الرحلة ←</button></div>
+      <div class="pt-cards"><div class="pt-card st"><span class="pt-ic">🎓</span><h3>بوابة دخول الطالب</h3><p>ادخل باسم المستخدم وكلمة المرور اللذين أعطتك إياهما المعلمة… وابدأ رحلة التعلم</p><button class="pt-btn st">ابدأ الرحلة ←</button></div>
         <div class="pt-card ad"><span class="pt-ic">🔐</span><h3>بوابة دخول الباحثة</h3><p>لوحة المتابعة: الطلاب والتقدّم والردود والتعليقات ونتائج الاختبار</p><button class="pt-btn ad">تسجيل الدخول ←</button></div></div>
       <div class="pt-form" style="display:none"></div></div></div>`);
     document.body.appendChild(m);
@@ -223,7 +227,7 @@ function paintChip(){
   const up=location.pathname.includes('/lessons/')?'../':'';
   const u=DB.user();
   if(u){ const isA=u.role==='admin'; const nm=isA?(u.name&&!u.name.includes('@')?u.name:'المشرف'):(u.name||u.username||'');
-    c.innerHTML=`${isA?`<a class="uc-who" href="${up}admin.html" title="لوحة المشرف">`:'<span class="uc-who">'}<span class="uc-av">${isA?'🛡️':((nm.trim()[0])||'?')}</span><span class="uc-n">${nm}</span>${isA?'</a>':'</span>'}<button class="uc-out" title="تسجيل الخروج">⎋ تسجيل الخروج</button>`;
+    c.innerHTML=`${isA?`<a class="uc-who" href="${up}admin.html" title="لوحة المشرف">`:'<span class="uc-who">'}<span class="uc-av">${isA?'🛡️':((nm.trim()[0])||'?')}</span><span class="uc-n">${nm}</span>${isA?'</a>':'</span>'}${isA?'':`<a class="uc-pf" href="${up}portfolio.html" title="ملف إنجازي">📁 ملف إنجازي</a>`}<button class="uc-out" title="تسجيل الخروج">⎋ تسجيل الخروج</button>`;
     c.querySelector('.uc-out').onclick=async()=>{ await DB.logout(); location.href=up+'index.html'; }; }
   else { c.innerHTML=`<button class="uc-in">👤 دخول الطالب</button><button class="uc-in uc-adm">🛡️ دخول المشرف</button>`;
     c.querySelector('.uc-in').onclick=()=>loginModal({});

@@ -4,17 +4,17 @@
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const DB=window.FLDB, MODE=(window.SITE||{}).mode||'guided';
-const LESSONS={14:'الاختبار النهائي',13:'رحلة قطار الهولوجرام',12:'مشروع الوحدة الثالثة',11:'مشروع الوحدة الثانية',10:'مشروع الوحدة الأولى',1:'آداب التعامل مع الوالدين',2:'أغلى من الذهب',3:'الصداقة',4:'ثمرة القراءة',5:'أفضل النعم',6:'خير جليس',7:'بناء المستقبل في عصر الآلة',8:'حرفتك بين يديك',9:'مستقبل مصر في الزراعة'};
+const LESSONS={15:'النشاط الختامي: صحيفة رحلة التعلم المعكوس',14:'الاختبار النهائي',13:'رحلة القطار (الربط والمراجعة)',12:'مشروع الوحدة الثالثة',11:'مشروع الوحدة الثانية',10:'مشروع الوحدة الأولى',1:'آداب التعامل مع الوالدين',2:'أغلى من الذهب',3:'الصداقة',4:'ثمرة القراءة',5:'أفضل النعم',6:'خير جليس',7:'بناء المستقبل في عصر الآلة',8:'حرفتك بين يديك',9:'مستقبل مصر في الزراعة'};
 const PAT={free:'🎨 حر',guided:'🧭 موجّه'};
-const STEP={'warmup-vote':'تصويت التهيئة','video-stop':'وقفة الفيديو','video-hint':'تلميح الفيديو','video-done':'إنهاء الفيديو','box':'صندوق الفهم','box-open':'فتح الصندوق','box-try':'محاولة الصندوق','box-link-open':'فتح رابط',
-  activity:'نشاط','activity-try':'محاولة نشاط','sos-open':'كارت المساعدة',exit:'تذكرة الخروج',harvest:'ثمرة قراءتي',comment:'تعليق',guided:'نشاط موجّه (ثمرة القراءة)',free:'نشاط حر (ثمرة القراءة)',formative:'التقويم الختامي',post:'الاختبار البعدي',video:'الفيديو (ثمرة القراءة)'};
+const STEP={'final-role':'اختيار الدور (الصحيفة)','final-news':'مهارات خبر (الصحيفة)','final-wall':'النشر على الجدار (الصحيفة)','final-vote':'تصويت على الجدار','final-comment':'تعليق على الجدار','warmup-vote':'تصويت التهيئة','video-stop':'وقفة الفيديو','video-hint':'تلميح الفيديو','video-done':'إنهاء الفيديو','box':'صندوق الفهم','box-open':'فتح الصندوق','box-try':'محاولة الصندوق','box-link-open':'فتح رابط',
+  activity:'نشاط','activity-try':'محاولة نشاط','sos-open':'كارت المساعدة',exit:'التقويم الختامي',harvest:'ثمرة قراءتي',comment:'تعليق',guided:'نشاط موجّه (ثمرة القراءة)',free:'نشاط حر (ثمرة القراءة)',formative:'التقويم الختامي',post:'الاختبار البعدي',video:'الفيديو (ثمرة القراءة)'};
 const fmtT=t=>t?new Date(t).toLocaleString('ar-EG'):'';
 function toast(m){ let t=$('.toast'); if(!t){ t=document.createElement('div'); t.className='toast'; document.body.appendChild(t); } t.textContent=m; t.classList.add('on'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('on'),2600); }
 function csv(name,rows){ const s='﻿'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""').replace(/\r?\n/g,' ')+'"').join(',')).join('\r\n');
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([s],{type:'text/csv;charset=utf-8'})); a.download=name+'.csv'; document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),300); }
 function summarize(d){ if(!d) return ''; if(typeof d!=='object') return String(d);
   if(d.answer!=null) return (d.q?('س: '+d.q.replace(/<[^>]+>/g,'')+' — '):'')+'ج: '+d.answer+(d.tries?` (محاولات ${d.tries})`:'');
-  if(d.answers) return d.answers.map(a=>typeof a==='string'?a:((a.q?a.q.slice(0,40)+'… ':'')+'← '+(a.a??'')+(a.note?' / '+a.note:''))).join(' ‖ ');
+  if(d.answers) return (d.score!=null?`🎯 الدرجة ${d.score} من ${d.of} ‖ `:'')+d.answers.map(a=>typeof a==='string'?a:((a.q?a.q.slice(0,40)+'… ':'')+'← '+(a.a??'')+(a.ok===true?' ✔':a.ok===false?' ✖':'')+(a.note?' / '+a.note:''))).join(' ‖ ');
   if(d.text) return d.text; if(d.fields) return d.fields.map(f=>f.label+': '+f.value).join(' ‖ ')+(d.files&&d.files.length?` [📎 ${d.files.length} ملف]`:'');
   if(d.rows) return d.rows.map(r=>r.join(' | ')).join(' ‖ '); if(d.placed) return d.placed.map(p=>p.card+' → '+(p.to||p.bin)).join(' ‖ ')+(d.score!=null?` (صحيح ${d.score})`:'');
   if(d.card) return d.card+' — '+d.reason; if(d.label) return d.label;
@@ -74,15 +74,19 @@ function show(t){ cur=t; $$('.adm-side [data-t]').forEach(b=>b.classList.toggle(
     $$('.tg',v).forEach(b=>b.onclick=async()=>{ const s=S.students.find(x=>x.uid===b.dataset.u); await DB.updateStudent(s.uid,{disabled:!s.disabled}); await loadAll(); show('students'); });
   }
   if(t==='progress'){
-    const steps=['aims','warmup','content','box','activity','selftest','posttest','exit','harvest']; const SN={aims:'الأهداف',warmup:'التهيئة',content:'الفيديو',box:'الصندوق',activity:'الأنشطة',selftest:'التقويم',posttest:'البعدي',exit:'الخروج',harvest:'الثمرة'};
+    const steps=['aims','warmup','content','box','activity','selftest','posttest','exit','harvest']; const SN={aims:'الأهداف',warmup:'التهيئة',content:'الفيديو',box:'الصندوق',activity:'الأنشطة',selftest:'التقويم',posttest:'البعدي',exit:'التقويم',harvest:'الثمرة'};
     const rows=[]; S.progress.filter(p=>(!f.pat||p.pattern===f.pat)&&(!f.q||String(p.name).includes(f.q))).forEach(p=>Object.keys(p).filter(k=>/^L\d+$/.test(k)).forEach(k=>{ const n=+k.slice(1); if(f.les&&String(n)!==f.les) return; rows.push([p.name,PAT[p.pattern]||'','الدرس '+n+': '+LESSONS[n],p[k]]); }));
     v.innerHTML=table(['الطالب','المجموعة','الدرس','الخطوات المنجزة'],rows.map(r=>[esc(r[0]),r[1],r[2],r[3].map(s=>`<span class="stp">✓ ${SN[s]||s}</span>`).join(' ')]));
     lastRows=[['الطالب','المجموعة','الدرس','الخطوات المنجزة']].concat(rows.map(r=>[r[0],r[1],r[2],r[3].map(s=>SN[s]||s).join('، ')])); lastName='التقدم';
   }
   if(t==='responses'){
     const list=S.responses.filter(keep);
-    v.innerHTML=table(['الوقت','الطالب','المجموعة','الدرس','النوع','الإجابة / المحتوى','ملفات'],list.map(r=>[fmtT(r.at),esc(r.name),PAT[r.pattern]||'',r.lesson,STEP[r.step]||r.step,`<div class="ans">${esc(summarize(r.data))}</div>`,files(r.data)]));
-    lastRows=[['الوقت','الطالب','اسم المستخدم','الفصل','المجموعة','الدرس','النوع','الإجابة','البيانات الكاملة']].concat(list.map(r=>[fmtT(r.at),r.name,r.username,r.group,r.pattern,r.lesson,STEP[r.step]||r.step,summarize(r.data),JSON.stringify(r.data)])); lastName='الردود';
+    v.innerHTML=table(['الوقت','الطالب','المجموعة','الدرس','النوع','الإجابة / المحتوى','ملفات','تعليق المعلمة'],list.map(r=>[fmtT(r.at),esc(r.name),PAT[r.pattern]||'',r.lesson,STEP[r.step]||r.step,`<div class="ans">${esc(summarize(r.data))}</div>`,files(r.data),
+      `<div class="tn">${r.teacherNote?`<div class="tn-t">💬 ${esc(r.teacherNote)}</div>`:''}<button class="b b-sm b-ghost tn-b" data-id="${r.id}">${r.teacherNote?'✏️ تعديل':'💬 أضف تعليقًا'}</button></div>`]));
+    $$('.tn-b',v).forEach(b=>b.onclick=()=>{ const r=S.responses.find(x=>x.id===b.dataset.id); const box=b.parentElement;
+      box.innerHTML=`<textarea class="field tn-ta" rows="2" placeholder="تعليق يظهر للطالب في ملف إنجازه…">${esc(r&&r.teacherNote||'')}</textarea><button class="b b-sm b-green tn-s">حفظ</button>`;
+      $('.tn-s',box).onclick=async()=>{ const t=$('.tn-ta',box).value.trim(); try{ await DB.setNote(b.dataset.id,t); if(r) r.teacherNote=t; toast('✅ حُفظ التعليق وسيظهر للطالب'); show('responses'); }catch(e){ toast('تعذّر الحفظ: '+e.message); } }; });
+    lastRows=[['الوقت','الطالب','اسم المستخدم','الفصل','المجموعة','الدرس','النوع','الإجابة','تعليق المعلمة','البيانات الكاملة']].concat(list.map(r=>[fmtT(r.at),r.name,r.username,r.group,r.pattern,r.lesson,STEP[r.step]||r.step,summarize(r.data),r.teacherNote||'',JSON.stringify(r.data)])); lastName='الردود';
   }
   if(t==='comments'){
     const list=S.comments.filter(keep);
