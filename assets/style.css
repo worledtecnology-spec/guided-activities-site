@@ -1562,3 +1562,9 @@ a.seq-done{border-color:#86EFAC!important}
 @media (max-width:900px){ .fn-cover,.fn-paper,.fn-final{grid-template-columns:1fr;grid-auto-rows:minmax(0,auto)} .fn-cover{overflow:auto} .fn-cv img{max-height:46vh}
   .fn-stage{grid-template-columns:repeat(3,1fr);overflow:auto;align-items:start} .fn-hero{height:auto} .fn-ch{height:22vh} .fn-motto{display:none}
   .fn-paper{grid-template-rows:minmax(0,1.1fr) minmax(0,1fr)} .fn-final{overflow:auto} .fn-21{columns:1} }
+/* المقالات الإثرائية الجديدة */
+.art-body .art-lead{font-size:1.06em;color:#BE185D;font-weight:800;margin:0 0 6px}
+.art-body .art-n{display:flex;gap:8px;align-items:center;margin:12px 0 4px}
+.art-body .art-n span{background:#7C3AED;color:#fff;border-radius:50%;min-width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
+.art-body .art-q{margin:8px 0 12px;padding:10px 14px;background:#F5F0FF;border-inline-start:4px solid #7C3AED;border-radius:10px}
+.art-body .art-sum{background:#F0FDF4;border-inline-start:4px solid #22C55E;padding:8px 12px;border-radius:10px;font-weight:800}
