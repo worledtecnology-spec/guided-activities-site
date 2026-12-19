@@ -6,7 +6,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const DB=window.FLDB, MODE=(window.SITE||{}).mode||'guided';
 const LESSONS={15:'النشاط الختامي: صحيفة رحلة التعلم المعكوس',14:'الاختبار النهائي',13:'رحلة القطار (الربط والمراجعة)',12:'مشروع الوحدة الثالثة',11:'مشروع الوحدة الثانية',10:'مشروع الوحدة الأولى',1:'آداب التعامل مع الوالدين',2:'أغلى من الذهب',3:'الصداقة',4:'ثمرة القراءة',5:'أفضل النعم',6:'خير جليس',7:'بناء المستقبل في عصر الآلة',8:'حرفتك بين يديك',9:'مستقبل مصر في الزراعة'};
 const PAT={free:'🎨 حر',guided:'🧭 موجّه'};
-const STEP={'final-role':'اختيار الدور (الصحيفة)','final-news':'مهارات خبر (الصحيفة)','final-wall':'النشر على الجدار (الصحيفة)','final-vote':'تصويت على الجدار','final-comment':'تعليق على الجدار','warmup-vote':'تصويت التهيئة','video-stop':'وقفة الفيديو','video-hint':'تلميح الفيديو','video-done':'إنهاء الفيديو','box':'صندوق الفهم','box-open':'فتح الصندوق','box-try':'محاولة الصندوق','box-link-open':'فتح رابط',
+const STEP={'final-role':'اختيار الدور (الصحيفة)','final-news':'مهارات خبر (الصحيفة)','final-wall':'النشر على الجدار (الصحيفة)','final-vote':'تصويت على الجدار','final-comment':'تعليق على الجدار','warmup-vote':'تصويت التهيئة','video-stop':'وقفة الفيديو','capsule':'استماع لكبسولة المهارات','scale-pre':'المقياس (قبلي)','scale-post':'المقياس (بعدي)','video-hint':'تلميح الفيديو','video-done':'إنهاء الفيديو','box':'صندوق الفهم','box-open':'فتح الصندوق','box-try':'محاولة الصندوق','box-link-open':'فتح رابط',
   activity:'نشاط','activity-try':'محاولة نشاط','sos-open':'كارت المساعدة',exit:'التقويم الختامي',harvest:'ثمرة قراءتي',comment:'تعليق',guided:'نشاط موجّه (ثمرة القراءة)',free:'نشاط حر (ثمرة القراءة)',formative:'التقويم الختامي',post:'الاختبار البعدي',video:'الفيديو (ثمرة القراءة)'};
 const fmtT=t=>t?new Date(t).toLocaleString('ar-EG'):'';
 function toast(m){ let t=$('.toast'); if(!t){ t=document.createElement('div'); t.className='toast'; document.body.appendChild(t); } t.textContent=m; t.classList.add('on'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('on'),2600); }
@@ -41,7 +41,7 @@ function renderLogin(){
 function renderShell(u){
   app.innerHTML=`<div class="adm">
     <aside class="adm-side"><div class="adm-brand">🛡️ لوحة المشرف<small>${DB.live?'🟢 متصل بقاعدة البيانات':'🧪 وضع تجريبي (محلي)'}</small></div>
-      ${[['students','👥 الطلاب'],['progress','📈 التقدّم'],['responses','📥 الردود والأنشطة'],['comments','💬 التعليقات'],['highlights','🖍️ التظليل'],['harvest','🍎 ثمرة قراءتي'],['votes','🗳️ التصويت'],['exam','📝 الاختبار النهائي'],['museum','🏛️ المتحف الرقمي']].map(([k,t])=>`<button data-t="${k}">${t}</button>`).join('')}
+      ${[['students','👥 الطلاب'],['scale','📋 المقياس'],['progress','📈 التقدّم'],['responses','📥 الردود والأنشطة'],['comments','💬 التعليقات'],['highlights','🖍️ التظليل'],['harvest','🍎 ثمرة قراءتي'],['votes','🗳️ التصويت'],['exam','📝 الاختبار النهائي'],['museum','🏛️ المتحف الرقمي']].map(([k,t])=>`<button data-t="${k}">${t}</button>`).join('')}
       <span class="sp"></span><button class="rf">🔄 تحديث البيانات</button><button class="out">🚪 خروج (${esc(u.name||u.email||'')})</button></aside>
     <section class="adm-main"><div class="adm-bar"><select class="field fl-pat"><option value="">كل المجموعات</option><option value="free">🎨 المجموعة الحرة</option><option value="guided">🧭 المجموعة الموجهة</option></select>
       <select class="field fl-les"><option value="">كل الدروس</option>${Object.entries(LESSONS).map(([k,v])=>`<option value="${k}">الدرس ${k}: ${v}</option>`).join('')}</select>
@@ -117,6 +117,31 @@ function show(t){ cur=t; $$('.adm-side [data-t]').forEach(b=>b.classList.toggle(
     const agg={}; S.votes.filter(keep).forEach(x=>{ const k=x.lesson+'|'+x.pattern; agg[k]=agg[k]||{lesson:x.lesson,pattern:x.pattern,c:{}}; agg[k].c[x.choice]=(agg[k].c[x.choice]||0)+1; });
     const rows=Object.values(agg).map(a=>[a.lesson+': '+(LESSONS[a.lesson]||''),PAT[a.pattern]||'',Object.entries(a.c).map(([k,n])=>`الاختيار ${+k+1}: ${n}`).join(' — ')]);
     v.innerHTML=table(['الدرس','المجموعة','نتيجة التصويت'],rows); lastRows=[['الدرس','المجموعة','النتيجة']].concat(rows); lastName='التصويت';
+  }
+  if(t==='scale'){
+    const SC=window.FL_SCALE||[]; const items=[]; SC.forEach((D,di)=>D.axes.forEach((A,ai)=>A.items.forEach(it=>items.push({n:it[0],neg:it[2],d:di,a:ai}))));
+    items.sort((x,y)=>x.n-y.n); const NI=items.length;
+    const AX=[]; SC.forEach((D,di)=>D.axes.forEach((A,ai)=>AX.push({di,ai,t:A.t})));
+    const score=raw=>{ const s=items.map((it,k)=>{ const v=+raw[k]||0; return v?(it.neg?6-v:v):0; }); const sum=f=>s.reduce((a,v,k)=>a+(f(items[k])?v:0),0);
+      return {total:sum(()=>true),dims:SC.map((D,di)=>sum(it=>it.d===di)),axes:AX.map(x=>sum(it=>it.d===x.di&&it.a===x.ai)),s}; };
+    const f=F(); const by={};
+    S.responses.filter(r=>/^scale-(pre|post)$/.test(r.step)&&r.data&&r.data.raw).filter(r=>(!f.pat||r.pattern===f.pat)&&(!f.q||String(r.name||'').includes(f.q)))
+      .forEach(r=>{ const k=r.uid||r.name; by[k]=by[k]||{name:r.name,username:r.username,pattern:r.pattern}; const ph=r.data.phase; if(!by[k][ph]||by[k][ph].at>r.at) by[k][ph]=r; });
+    const list=Object.values(by).sort((a,b)=>(a.pattern||'').localeCompare(b.pattern||'')||String(a.name).localeCompare(String(b.name),'ar'));
+    const avg=(pat,ph)=>{ const xs=list.filter(x=>x.pattern===pat&&x[ph]).map(x=>score(x[ph].data.raw).total); return xs.length?(xs.reduce((a,b)=>a+b,0)/xs.length).toFixed(1)+' ('+xs.length+')':'—'; };
+    const base=location.href.replace(/admin\.html.*$/,'scale.html');
+    const dmax=SC.map((D,di)=>items.filter(it=>it.d===di).length*5);
+    v.innerHTML=`<div class="adm-forms"><div class="adm-card"><h4>🔗 روابط المقياس لهذا النمط</h4><p class="muted">أرسل الرابط المناسب للطلاب في وقت التطبيق؛ المقياس صفحة مستقلة غير مرتبطة بالدروس، وكل طالب يجيب مرة واحدة في كل تطبيق.</p>
+      <div class="adm-row"><input class="field" dir="ltr" readonly value="${base}?t=pre"><button class="b b-ghost cp" data-u="${base}?t=pre">📋 نسخ رابط القبلي</button><a class="b b-ghost" href="${base}?t=pre" target="_blank">👁️ معاينة</a></div>
+      <div class="adm-row"><input class="field" dir="ltr" readonly value="${base}?t=post"><button class="b b-ghost cp" data-u="${base}?t=post">📋 نسخ رابط البعدي</button><a class="b b-ghost" href="${base}?t=post" target="_blank">👁️ معاينة</a></div></div></div>
+      <div class="adm-stats"><div>🧭 الموجهة: قبلي <b>${avg('guided','pre')}</b> • بعدي <b>${avg('guided','post')}</b></div><div>🎨 الحرة: قبلي <b>${avg('free','pre')}</b> • بعدي <b>${avg('free','post')}</b></div><div class="muted">الدرجة الكلية من ٣٠٠ (٦٠–٣٠٠) بعد عكس المفردات السالبة الخمس عشرة • التصدير يشمل الأبعاد والمحاور والاستجابات الخام</div></div>`+
+      table(['الطالب','المجموعة','الكلية قبلي','الكلية بعدي'].concat(SC.map((D,di)=>D.t.replace(/^البعد \S+: /,'')+' (بعدي / '+dmax[di]+')'),['وقت البعدي']),list.map(x=>{ const pr=x.pre&&score(x.pre.data.raw), po=x.post&&score(x.post.data.raw);
+        return [esc(x.name),PAT[x.pattern]||'',pr?pr.total:'—',po?po.total:'—'].concat(SC.map((D,di)=>po?po.dims[di]:'—'),[x.post?fmtT(x.post.at):'']); }));
+    $$('.cp',v).forEach(b=>b.onclick=()=>{ const u=b.dataset.u; (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('✅ تم نسخ الرابط')).catch(()=>{ const i=b.previousElementSibling; i.select(); document.execCommand('copy'); toast('✅ تم نسخ الرابط'); }); });
+    const H=['الطالب','اسم المستخدم','المجموعة','التطبيق','المدرسة','الفصل','الزمن بالدقائق','وقت الإرسال','الدرجة الكلية'].concat(SC.map(D=>D.t),AX.map((x,i)=>'المحور '+(i+1)+': '+x.t),items.map(it=>'م'+it.n+(it.neg?' (سالبة)':'')+' خام'));
+    lastRows=[H]; list.forEach(x=>['pre','post'].forEach(ph=>{ const r=x[ph]; if(!r) return; const sc=score(r.data.raw);
+      lastRows.push([x.name,x.username||'',x.pattern==='free'?'حرة':'موجهة',ph==='pre'?'قبلي':'بعدي',r.data.school||'',r.data.cls||'',r.data.mins??'',fmtT(r.at),sc.total].concat(sc.dims,sc.axes,r.data.raw)); }));
+    lastName='المقياس';
   }
   if(t==='exam'){
     const latest={}; S.responses.filter(r=>r.step==='exam'&&r.data&&r.data.total).filter(r=>{ const f=F(); return (!f.pat||r.pattern===f.pat)&&(!f.q||String(r.name||'').includes(f.q)); })

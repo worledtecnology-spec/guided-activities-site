@@ -215,10 +215,10 @@ R.video2=function(root,ctx){ const {L,markDone}=ctx; const V=L.video2, S=V.segme
   root.innerHTML=`
    <div class="iv-frame">
      <div class="iv-bg"><img alt="" src="${V.bg}" class="in pan-r"></div><div class="iv-shade"></div>
-     <div class="iv-top"><span class="iv-chip seg-n"></span><span class="iv-chip ttl">${L.title}</span><span class="sp"></span><span class="iv-chip">🎙️ بصوت المعلمة</span></div>
+     <div class="iv-top"><span class="iv-chip seg-n"></span><span class="iv-chip ttl">${L.title}</span><span class="sp"></span>${L.capsule?`<button class="iv-chip cps-btn" title="${L.capsule.title}">💊 كبسولة المهارات</button>`:''}<span class="iv-chip">🎙️ بصوت المعلمة</span></div>${L.capsule?`<div class="iv-cps"><div class="iv-card"><div class="row"><span class="pill orange">💊 كبسولة</span><span class="sp"></span><button class="b b-ghost b-sm cps-x">✕ إغلاق</button></div><h3>${L.capsule.title}</h3><p class="muted">درس «${L.title}» — استمع لشرح مفاتيح المهارات قبل الفيديو أو بعده</p><audio class="cps-au" controls preload="none" src="${L.capsule.src}"></audio></div></div>`:''}
      <div class="iv-cap"><p></p></div>
      <div class="iv-ov start on"><div class="iv-card center"><div class="iv-big">▶</div><h3>الفيديو التفاعلي: ${L.title}</h3>
-        <p>استمع للنص بصوت المعلمة… سيتوقف الفيديو <b>${AR(S.filter(s=>s.stop).length)} مرات</b> لتجيب عن سؤال، ثم يكمل.</p><button class="b b-main go">ابدأ المشاهدة ▶</button></div></div>
+        <p>استمع للنص بصوت المعلمة… سيتوقف الفيديو <b>${AR(S.filter(s=>s.stop).length)} مرات</b> لتجيب عن سؤال، ثم يكمل.</p><div class="row" style="justify-content:center;flex-wrap:wrap"><button class="b b-main go">ابدأ المشاهدة ▶</button>${L.capsule?'<button class="b b-ghost cps-go">💊 استمع لكبسولة المهارات</button>':''}</div></div></div>
      <div class="iv-ov quiz"><div class="iv-card"><div class="row"><span class="pill orange">⏸ وقفة</span><span class="pill qn"></span><span class="sp"></span></div>
         <p class="iv-q"></p><div class="iv-body"></div><div class="fb"><span class="e"></span><span class="m"></span></div>
         <div class="row"><button class="b b-ghost b-sm rep">↺ أعد المقطع</button><span class="sp"></span><button class="b b-hint b-sm hintb" style="display:none">💡 تلميح</button><button class="b b-main cont">أكمل المشاهدة ▶</button></div></div></div>
@@ -247,6 +247,10 @@ R.video2=function(root,ctx){ const {L,markDone}=ctx; const V=L.video2, S=V.segme
   function play(){ playing=true; pp.textContent='⏸'; Fr.classList.remove('paused'); au.play().catch(()=>{ toast('اضغط ▶ للتشغيل'); playing=false; pp.textContent='▶'; }); }
   function pause(){ playing=false; pp.textContent='▶'; au.pause(); Fr.classList.add('paused'); }
   const hide=()=>$$('.iv-ov',Fr).forEach(o=>o.classList.remove('on')); const ov=n=>{ hide(); $('.iv-ov.'+n,Fr).classList.add('on'); };
+  if(L.capsule){ const cp=$('.iv-cps',Fr), ca=$('.cps-au',Fr); let logged=false;
+    const openC=()=>{ if(playing) pause(); cp.classList.add('on'); ca.play().catch(()=>{}); }; $('.cps-btn',Fr).onclick=openC; const cg=$('.cps-go',Fr); if(cg) cg.onclick=openC;
+    $('.cps-x',Fr).onclick=()=>{ ca.pause(); cp.classList.remove('on'); };
+    ca.onplay=()=>{ if(playing) pause(); if(!logged){ logged=true; save(L,'capsule',{}); } }; }
   au.ontimeupdate=paint; window.__iv={au,get si(){return si;}};
   au.onended=()=>{ pause(); const st=S[si].stop; if(st) openStop(); else if(si<S.length-1) load(si+1,true); else finish(); };
   function openStop(){ const st=pick(S[si].stop); const box=$('.iv-ov.quiz',Fr); ov('quiz'); const body=$('.iv-body',box), fb=$('.fb',box), cont=$('.cont',box), hb=$('.hintb',box);

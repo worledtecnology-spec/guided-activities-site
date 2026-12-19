@@ -1568,3 +1568,44 @@ a.seq-done{border-color:#86EFAC!important}
 .art-body .art-n span{background:#7C3AED;color:#fff;border-radius:50%;min-width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
 .art-body .art-q{margin:8px 0 12px;padding:10px 14px;background:#F5F0FF;border-inline-start:4px solid #7C3AED;border-radius:10px}
 .art-body .art-sum{background:#F0FDF4;border-inline-start:4px solid #22C55E;padding:8px 12px;border-radius:10px;font-weight:800}
+
+/* كبسولات استنباط مهارات القراءة التشاركية */
+.iv-chip.cps-btn{cursor:pointer;font-family:inherit;background:linear-gradient(90deg,#F59E0B,#F97316);border-color:transparent;box-shadow:0 0 0 0 rgba(249,115,22,.6);animation:cpsPulse 2.4s infinite}
+.iv-chip.cps-btn:hover{filter:brightness(1.08)}
+@keyframes cpsPulse{0%{box-shadow:0 0 0 0 rgba(249,115,22,.55)}70%{box-shadow:0 0 0 10px rgba(249,115,22,0)}100%{box-shadow:0 0 0 0 rgba(249,115,22,0)}}
+.iv-top{z-index:4}
+.iv-cps{position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.55);backdrop-filter:blur(3px)}
+.iv-cps.on{display:flex}
+.iv-cps .iv-card{max-width:min(560px,92%);text-align:center}
+.iv-cps h3{margin:10px 0 4px;color:#4C1D95;font-size:clamp(15px,4.4cqh,21px)}
+.iv-cps .muted{margin:0 0 12px;font-size:clamp(12px,3.4cqh,14px)}
+.iv-cps audio{width:100%;direction:ltr}
+/* مقياس آراء التلاميذ */
+.sc-main{display:flex;align-items:flex-start;justify-content:center;padding:14px 0 18px}
+#sc{width:min(920px,100%)}
+.sc-card{background:#fff;border:1px solid #E9E3FB;border-radius:22px;box-shadow:0 12px 34px rgba(76,29,149,.09);padding:18px 22px}
+.sc-head{display:flex;gap:12px;align-items:center;margin-bottom:10px}.sc-ic{font-size:34px}
+.sc-head h1{margin:0;font-size:clamp(19px,2.4vw,25px);color:#4C1D95}.sc-head p{margin:2px 0 0;color:#7C3AED;font-weight:800}
+.sc-ins{background:#F8F5FF;border-radius:14px;padding:10px 16px;line-height:1.9;font-size:15px;color:#1F2937}.sc-ins p{margin:2px 0}.sc-ins ul{margin:4px 0;padding-inline-start:20px}
+.sc-who{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}.sc-who label{font-weight:800;font-size:13.5px;color:#4B5563;display:flex;flex-direction:column;gap:4px}
+.sc-scale{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0 4px}.sc-scale .o{pointer-events:none}
+.sc-nav{display:flex;align-items:center;gap:8px;margin-top:14px}.sc-nav .sp{flex:1}
+.sc-top{display:flex;align-items:center;gap:8px;color:#4C1D95}.sc-top .sp{flex:1}
+.sc-bar{height:8px;background:#EEE9FB;border-radius:99px;overflow:hidden;margin:8px 0 12px}.sc-bar i{display:block;height:100%;background:linear-gradient(90deg,#7C3AED,#EC4899);transition:width .3s}
+.sc-items{display:flex;flex-direction:column;gap:9px}
+.sc-it{border:1.5px solid #ECE7FA;border-radius:16px;padding:10px 12px;transition:.2s}
+.sc-it.ok{border-color:#C4B5FD;background:#FBFAFF}.sc-it.miss{border-color:#F87171;background:#FEF2F2}
+.sc-it p{margin:0 0 8px;font-weight:700;font-size:15.5px;line-height:1.7;color:#111827}
+.sc-it .n{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:50%;background:#EDE9FE;color:#5B21B6;font-size:13px;margin-inline-end:8px}
+.sc-opts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.sc-it .o,.sc-scale .o{font-family:inherit;border:1.5px solid #E5E7EB;background:#fff;border-radius:12px;padding:7px 4px;font-size:13.5px;font-weight:800;color:#374151;cursor:pointer;transition:.15s}
+.sc-it .o:hover{border-color:#A78BFA}
+.o.o5.on,.sc-scale .o5{background:#059669;border-color:#059669;color:#fff}.o.o4.on,.sc-scale .o4{background:#34D399;border-color:#34D399;color:#064E3B}
+.o.o3.on,.sc-scale .o3{background:#FCD34D;border-color:#FCD34D;color:#78350F}.o.o2.on,.sc-scale .o2{background:#FB923C;border-color:#FB923C;color:#fff}
+.o.o1.on,.sc-scale .o1{background:#E11D48;border-color:#E11D48;color:#fff}
+.sc-scale .o{padding:4px 12px;font-size:12.5px;opacity:.9}
+.sc-warn{color:#DC2626;font-weight:800;font-size:14px}
+.sc-msg{font-size:16px;line-height:1.9;color:#374151}
+.sc-done{text-align:center}.sc-big{font-size:58px}.sc-done h1{color:#4C1D95}
+@media (max-width:640px){.sc-card{padding:14px 12px}.sc-who{grid-template-columns:1fr}.sc-opts{grid-template-columns:repeat(5,1fr);gap:4px}.sc-it .o{font-size:11.5px;padding:7px 2px}.sc-it p{font-size:14.5px}}
+@media print{.sc-nav{display:none}}
